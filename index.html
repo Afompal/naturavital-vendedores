@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaturaVital — Sistema de Vendedores</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cream:#F7F3ED;--forest:#1D3D2F;--gold:#C6973F;--text:#1C1C18;--mid:#555548;
+  --green:#2D7A4F;--red:#C0392B;--orange:#E67E22;--blue:#2980B9;--light:#FAFAF7;
+  --border:#E0DAD0;--shadow:rgba(0,0,0,0.08);
+}
+body{font-family:'Jost',sans-serif;background:var(--cream);color:var(--text);font-size:15px;min-height:100vh}
+
+/* ── LOGIN ── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.login-card{background:white;border-radius:20px;padding:48px 40px;width:100%;max-width:420px;box-shadow:0 8px 40px var(--shadow)}
+.login-logo{text-align:center;margin-bottom:32px}
+.login-logo h1{font-family:'Cormorant Garamond',serif;font-size:42px;font-weight:700;color:var(--forest)}
+.login-logo h1 em{color:var(--gold);font-style:italic}
+.login-logo p{color:var(--mid);font-size:14px;margin-top:6px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--mid);margin-bottom:8px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:10px;font-family:'Jost',sans-serif;font-size:15px;background:var(--light);color:var(--text);transition:border-color .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:10px;font-family:'Jost',sans-serif;font-size:15px;font-weight:600;cursor:pointer;border:none;transition:all .2s;text-decoration:none}
+.btn-full{width:100%}
+.btn-primary{background:var(--forest);color:white}
+.btn-primary:hover{background:#254e3b}
+.btn-gold{background:var(--gold);color:white}
+.btn-gold:hover{background:#b8862e}
+.btn-green{background:var(--green);color:white}
+.btn-green:hover{background:#236240}
+.btn-red{background:var(--red);color:white}
+.btn-red:hover{background:#a93226}
+.btn-orange{background:var(--orange);color:white}
+.btn-orange:hover{background:#d35400}
+.btn-blue{background:var(--blue);color:white}
+.btn-blue:hover{background:#2471a3}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--mid)}
+.btn-outline:hover{border-color:var(--forest);color:var(--forest)}
+.btn-sm{padding:7px 14px;font-size:13px;border-radius:8px}
+.error-msg{color:var(--red);font-size:13px;margin-top:8px;display:none}
+
+/* ── APP SHELL ── */
+#app{display:none}
+.topbar{background:var(--forest);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.topbar-logo{font-family:'Cormorant Garamond',serif;font-size:24px;color:#FEFCF8;font-weight:700}
+.topbar-logo em{color:var(--gold);font-style:italic}
+.topbar-user{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.8);font-size:14px}
+.topbar-user .role-badge{background:var(--gold);color:white;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase}
+.topbar-user .btn-logout{background:rgba(255,255,255,.15);color:white;padding:6px 14px;font-size:13px;border-radius:8px;cursor:pointer;border:none;font-family:'Jost',sans-serif;font-weight:600}
+.topbar-user .btn-logout:hover{background:rgba(255,255,255,.25)}
+
+/* ── TABS ── */
+.tabs{background:white;border-bottom:1px solid var(--border);display:flex;overflow-x:auto;padding:0 24px;position:sticky;top:53px;z-index:100;-webkit-overflow-scrolling:touch}
+.tab{padding:14px 18px;cursor:pointer;color:var(--mid);font-weight:500;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent;transition:all .2s}
+.tab:hover{color:var(--forest)}
+.tab.active{color:var(--forest);border-bottom-color:var(--gold);font-weight:600}
+
+/* ── CONTENT ── */
+.content{max-width:1100px;margin:0 auto;padding:28px 20px}
+.page{display:none}
+.page.active{display:block}
+
+/* ── CARDS ── */
+.card{background:white;border-radius:14px;padding:24px;margin-bottom:20px;box-shadow:0 2px 12px var(--shadow)}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;margin-bottom:16px;color:var(--forest)}
+.card-sm{background:white;border-radius:12px;padding:18px;box-shadow:0 2px 8px var(--shadow)}
+
+/* ── STATS GRID ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:white;border-radius:14px;padding:20px;box-shadow:0 2px 12px var(--shadow);border-left:4px solid var(--gold)}
+.stat-card.green{border-left-color:var(--green)}
+.stat-card.red{border-left-color:var(--red)}
+.stat-card.orange{border-left-color:var(--orange)}
+.stat-card.blue{border-left-color:var(--blue)}
+.stat-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--mid);margin-bottom:6px}
+.stat-value{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--text);line-height:1}
+.stat-sub{font-size:12px;color:var(--mid);margin-top:4px}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead{background:var(--forest);color:white}
+thead th{padding:12px 16px;text-align:left;font-weight:600;font-size:12px;letter-spacing:.5px}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--cream)}
+tbody td{padding:12px 16px;color:var(--text);vertical-align:middle}
+.td-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-pending{background:#FFF3CD;color:#856404}
+.badge-ok{background:#D1ECE8;color:#155724}
+.badge-rejected{background:#F8D7DA;color:#721c24}
+.badge-paid{background:#D4EDDA;color:#155724}
+.badge-debt{background:#F8D7DA;color:#721c24}
+.badge-vendedor{background:#E8F4FD;color:#1a5276}
+.badge-admin{background:#FEF0E0;color:#784212}
+
+/* ── ALERT ── */
+.alert{padding:14px 18px;border-radius:10px;margin-bottom:16px;font-size:14px;display:flex;align-items:flex-start;gap:10px}
+.alert-warn{background:#FFF3CD;border-left:4px solid #FFC107;color:#856404}
+.alert-info{background:#D1ECF1;border-left:4px solid #17A2B8;color:#0c5460}
+.alert-danger{background:#F8D7DA;border-left:4px solid var(--red);color:#721c24}
+.alert-success{background:#D4EDDA;border-left:4px solid var(--green);color:#155724}
+.alert-icon{font-size:18px;flex-shrink:0}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:18px;padding:32px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--forest);margin-bottom:20px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+.close-modal{position:absolute;top:16px;right:20px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--mid)}
+
+/* ── PRODUCT SELECTOR ── */
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.product-item{border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .2s;text-align:center}
+.product-item:hover{border-color:var(--gold);background:#FDF9F3}
+.product-item.selected{border-color:var(--green);background:#F0FAF5}
+.product-item .pname{font-weight:600;font-size:13px;line-height:1.3;margin-bottom:6px}
+.product-item .pprice{color:var(--gold);font-weight:700;font-size:15px}
+.product-item .pcomision{color:var(--green);font-size:12px}
+
+/* ── PROGRESS BAR ── */
+.progress-bar{background:#e0dbd2;border-radius:20px;height:10px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:20px;background:var(--green);transition:width .3s}
+.progress-fill.orange{background:var(--orange)}
+.progress-fill.red{background:var(--red)}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:gap}
+.section-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--forest)}
+
+/* ── VENDEDOR LIST ── */
+.vendedor-card{background:white;border-radius:14px;padding:20px;box-shadow:0 2px 12px var(--shadow);display:flex;align-items:center;gap:16px;margin-bottom:12px;cursor:pointer;transition:box-shadow .2s}
+.vendedor-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.13)}
+.vendedor-avatar{width:48px;height:48px;border-radius:50%;background:var(--forest);color:white;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;flex-shrink:0}
+.vendedor-info{flex:1;min-width:0}
+.vendedor-name{font-weight:600;font-size:16px}
+.vendedor-meta{color:var(--mid);font-size:13px}
+
+/* ── TIMELINE ── */
+.timeline{list-style:none;position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--border)}
+.timeline li{position:relative;padding-bottom:18px;padding-left:16px}
+.timeline li::before{content:'';position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid white;box-shadow:0 0 0 2px var(--gold)}
+.timeline-date{font-size:11px;color:var(--mid);margin-bottom:2px}
+.timeline-text{font-size:14px}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:20px 0}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 20px;color:var(--mid)}
+.empty-state .es-icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:15px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  .content{padding:16px 12px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat-value{font-size:22px}
+  .modal{padding:20px}
+  .product-grid{grid-template-columns:1fr 1fr}
+  .login-card{padding:32px 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>Natura<em>Vital</em></h1>
+      <p>Sistema de Vendedores</p>
+    </div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input type="text" id="login-email" placeholder="Ej: juan.gomez" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="error-msg" id="login-error">Usuario o contraseña incorrectos.</div>
+    <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="doLogin()">Ingresar</button>
+    <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--mid)">
+      ¿No tenés cuenta? Contactá al administrador de NaturaVital.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════ -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">Natura<em>Vital</em></div>
+    <div class="topbar-user">
+      <span id="topbar-name"></span>
+      <span class="role-badge" id="topbar-role"></span>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+
+  <!-- TABS ADMIN -->
+  <div class="tabs" id="tabs-admin" style="display:none">
+    <div class="tab active" onclick="showTab('admin-dashboard')">Dashboard</div>
+    <div class="tab" onclick="showTab('admin-vendedores')">Vendedores</div>
+    <div class="tab" onclick="showTab('admin-ventas')">Ventas</div>
+    <div class="tab" onclick="showTab('admin-retiros')">Retiros</div>
+    <div class="tab" onclick="showTab('admin-deudas')">Deudas</div>
+    <div class="tab" onclick="showTab('admin-bonos')">Bonificaciones</div>
+    <div class="tab" onclick="showTab('admin-productos')">Productos</div>
+    <div class="tab" onclick="showTab('admin-nuevo-vendedor')">+ Nuevo Vendedor</div>
+  </div>
+
+  <!-- TABS VENDEDOR -->
+  <div class="tabs" id="tabs-vendedor" style="display:none">
+    <div class="tab active" onclick="showTab('vend-dashboard')">Mi Panel</div>
+    <div class="tab" onclick="showTab('vend-nueva-venta')">Registrar Venta</div>
+    <div class="tab" onclick="showTab('vend-mis-ventas')">Mis Ventas</div>
+    <div class="tab" onclick="showTab('vend-retiros')">Mis Retiros</div>
+    <div class="tab" onclick="showTab('vend-comisiones')">Mis Comisiones</div>
+  </div>
+
+  <div class="content">
+
+    <!-- ─────────────── ADMIN: DASHBOARD ─────────────── -->
+    <div class="page active" id="admin-dashboard">
+      <div class="section-header">
+        <div class="section-title">Dashboard General</div>
+      </div>
+      <div class="stats-grid" id="admin-stats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" id="admin-dash-grids">
+        <div class="card">
+          <div class="card-title">Ranking de Vendedores</div>
+          <div id="ranking-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Ventas Pendientes de Validación</div>
+          <div id="pending-ventas-list"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="card-title">Actividad Reciente</div>
+        <ul class="timeline" id="admin-timeline"></ul>
+      </div>
+    </div>
+
+    <!-- ─────────────── ADMIN: VENDEDORES ─────────────── -->
+    <div class="page" id="admin-vendedores">
+      <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div class="section-title">Vendedores</div>
+      </div>
+      <div id="vendedores-list"></div>
+    </div>
+
+    <!-- ─────────────── ADMIN: VENTAS ─────────────── -->
+    <div class="page" id="admin-ventas">
+      <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div class="section-title">Todas las Ventas</div>
+        <select id="filter-estado-venta" onchange="renderAdminVentas()" style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);font-family:'Jost',sans-serif;font-size:14px">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="validada">Validada</option>
+          <option value="rechazada">Rechazada</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>Fecha</th><th>Vendedor</th><th>Producto</th><th>Precio Tienda</th>
+          <th>Comisión</th><th>Estado</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="admin-ventas-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ─────────────── ADMIN: RETIROS ─────────────── -->
+    <div class="page" id="admin-retiros">
+      <div class="section-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div class="section-title">Retiros de Productos</div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>Fecha</th><th>Vendedor</th><th>Producto</th><th>Costo Vendedor</th>
+          <th>Estado</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="admin-retiros-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ─────────────── ADMIN: DEUDAS ─────────────── -->
+    <div class="page" id="admin-deudas">
+      <div class="section-title" style="margin-bottom:20px">Gestión de Deudas</div>
+      <div class="alert alert-warn"><span class="alert-icon">⚠️</span>
+        <span>Vendedores con deuda activa rinden el <strong>100%</strong> de sus comisiones hasta cubrir su saldo.</span>
+      </div>
+      <div id="deudas-list"></div>
+    </div>
+
+    <!-- ─────────────── ADMIN: BONIFICACIONES ─────────────── -->
+    <div class="page" id="admin-bonos">
+      <div class="section-title" style="margin-bottom:20px">Bonificaciones — 1 Producto Gratis cada 10 Ventas</div>
+      <div class="alert alert-info"><span class="alert-icon">🎁</span>
+        <span>Al completar <strong>10 productos vendidos</strong> (ventas validadas), el vendedor recibe 1 frasco gratis del producto más vendido en ese período.</span>
+      </div>
+      <div id="bonos-list"></div>
+    </div>
+
+    <!-- ─────────────── ADMIN: NUEVO VENDEDOR ─────────────── -->
+    <div class="page" id="admin-nuevo-vendedor">
+      <div class="section-title" style="margin-bottom:20px">Registrar Nuevo Vendedor</div>
+      <div class="card" style="max-width:500px">
+        <div class="form-group">
+          <label>Nombre completo</label>
+          <input type="text" id="nv-nombre" placeholder="Nombre y Apellido">
+        </div>
+        <div class="form-group">
+          <label>Cédula de identidad</label>
+          <input type="text" id="nv-cedula" placeholder="Ej: 4.567.890">
+        </div>
+        <div class="form-group">
+          <label>Teléfono / WhatsApp</label>
+          <input type="text" id="nv-tel" placeholder="Ej: 0981 123456">
+        </div>
+        <div class="form-group">
+          <label>Usuario (para ingresar al sistema)</label>
+          <input type="text" id="nv-usuario" placeholder="Ej: juan.gomez" autocomplete="off">
+          <div style="font-size:12px;color:var(--mid);margin-top:4px">Solo letras minúsculas, números y puntos. Sin espacios.</div>
+        </div>
+        <div class="form-group">
+          <label>Contraseña provisional</label>
+          <input type="password" id="nv-pass" placeholder="mínimo 6 caracteres">
+        </div>
+        <div class="form-group">
+          <label>Zona / Barrio</label>
+          <input type="text" id="nv-zona" placeholder="Ej: Fernando de la Mora Norte">
+        </div>
+        <div class="error-msg" id="nv-error"></div>
+        <button class="btn btn-primary" onclick="registrarVendedor()">Crear cuenta de Vendedor</button>
+      </div>
+    </div>
+
+    <!-- ─────────────── ADMIN: PRODUCTOS ─────────────── -->
+    <div class="page" id="admin-productos">
+      <div class="section-header">
+        <div class="section-title">Productos</div>
+        <button class="btn btn-primary" onclick="abrirModalProducto(null)">+ Nuevo Producto</button>
+      </div>
+      <div class="card">
+        <table class="table">
+          <thead><tr>
+            <th>Nombre</th>
+            <th>Precio Venta</th>
+            <th>Costo Tienda</th>
+            <th>Comisión (20%)</th>
+            <th>Stock</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr></thead>
+          <tbody id="productos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─────────────── VENDEDOR: DASHBOARD ─────────────── -->
+    <div class="page" id="vend-dashboard">
+      <div class="section-title" style="margin-bottom:20px" id="vend-greeting">Mi Panel</div>
+      <div id="vend-debt-alert"></div>
+      <div id="vend-bono-alert"></div>
+      <div class="stats-grid" id="vend-stats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="card">
+          <div class="card-title">Mis Retiros Activos</div>
+          <div id="vend-retiros-activos"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Últimas Ventas</div>
+          <div id="vend-last-ventas"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Progreso Bonificación (10 ventas)</div>
+        <div id="vend-bono-progress"></div>
+      </div>
+    </div>
+
+    <!-- ─────────────── VENDEDOR: NUEVA VENTA ─────────────── -->
+    <div class="page" id="vend-nueva-venta">
+      <div class="section-title" style="margin-bottom:6px">Registrar Venta</div>
+      <p style="color:var(--mid);margin-bottom:20px;font-size:14px">Recordá consultar stock con la tienda antes de comprometerte con un cliente.</p>
+      <div class="card" style="max-width:700px">
+        <div id="vend-retiro-warning"></div>
+        <div class="form-group">
+          <label>Producto vendido</label>
+          <div class="product-grid" id="venta-product-grid"></div>
+          <input type="hidden" id="venta-producto-id">
+        </div>
+        <div class="form-group">
+          <label>Nombre del cliente (opcional)</label>
+          <input type="text" id="venta-cliente" placeholder="Ej: María González">
+        </div>
+        <div class="form-group">
+          <label>Precio cobrado al cliente (Gs.)</label>
+          <input type="number" id="venta-precio-cobrado" placeholder="Precio que cobraste (puede ser mayor al de tienda)">
+        </div>
+        <div class="form-group">
+          <label>Fecha de entrega</label>
+          <input type="date" id="venta-fecha">
+        </div>
+        <div class="form-group">
+          <label>Observaciones (opcional)</label>
+          <textarea id="venta-obs" rows="2" placeholder="Ej: entrega personal, domicilio..."></textarea>
+        </div>
+        <div id="venta-preview" style="display:none" class="alert alert-info" style="margin-bottom:0">
+          <span class="alert-icon">💰</span>
+          <span id="venta-preview-text"></span>
+        </div>
+        <div class="error-msg" id="venta-error"></div>
+        <button class="btn btn-green" style="margin-top:18px" onclick="registrarVenta()">Registrar Venta</button>
+      </div>
+    </div>
+
+    <!-- ─────────────── VENDEDOR: MIS VENTAS ─────────────── -->
+    <div class="page" id="vend-mis-ventas">
+      <div class="section-title" style="margin-bottom:20px">Mis Ventas</div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>Fecha</th><th>Producto</th><th>Precio Tienda</th>
+          <th>Comisión Base</th><th>Comisión Real</th><th>Estado</th><th>Nota Admin</th>
+        </tr></thead>
+        <tbody id="vend-ventas-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ─────────────── VENDEDOR: RETIROS ─────────────── -->
+    <div class="page" id="vend-retiros">
+      <div class="section-title" style="margin-bottom:8px">Mis Retiros</div>
+      <div class="alert alert-warn"><span class="alert-icon">📦</span>
+        <span>Podés retirar <strong>hasta 2 productos simultáneamente</strong>. Debés rendir el importe antes de retirar más.</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>Fecha</th><th>Producto</th><th>Costo Vendedor</th><th>Estado</th>
+        </tr></thead>
+        <tbody id="vend-retiros-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ─────────────── VENDEDOR: COMISIONES ─────────────── -->
+    <div class="page" id="vend-comisiones">
+      <div class="section-title" style="margin-bottom:20px">Mis Comisiones</div>
+      <div class="stats-grid" id="vend-com-stats"></div>
+      <div class="card">
+        <div class="card-title">Historial de Comisiones</div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th>Fecha</th><th>Venta / Producto</th><th>Comisión Base (20%)</th>
+            <th>Aplicada</th><th>Nota</th>
+          </tr></thead>
+          <tbody id="vend-com-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<!-- ══════════════════════════════════════
+     MODAL: DETALLE VENDEDOR (ADMIN)
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-vendedor">
+  <div class="modal" style="max-width:650px">
+    <div class="modal-title" id="mv-title">Detalle del Vendedor</div>
+    <div id="mv-content"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-vendedor')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: VALIDAR/RECHAZAR VENTA (ADMIN)
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-venta">
+  <div class="modal">
+    <div class="modal-title">Revisión de Venta</div>
+    <div id="mv-venta-content"></div>
+    <div class="form-group" style="margin-top:16px">
+      <label>Nota para el vendedor (opcional)</label>
+      <textarea id="mv-nota" rows="2" placeholder="Ej: Comprobante recibido y verificado..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-venta')">Cancelar</button>
+      <button class="btn btn-red" onclick="accionVenta('rechazada')">Rechazar</button>
+      <button class="btn btn-green" onclick="accionVenta('validada')">Validar ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: AGREGAR DEUDA (ADMIN)
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-deuda">
+  <div class="modal">
+    <div class="modal-title">Registrar Deuda / Impago</div>
+    <div id="md-content"></div>
+    <div class="form-group" style="margin-top:16px">
+      <label>Motivo</label>
+      <select id="md-motivo">
+        <option value="impago-cliente">Impago de cliente final</option>
+        <option value="extravío">Producto extraviado</option>
+        <option value="daño">Producto dañado</option>
+        <option value="devolucion-rechazada">Devolución no aceptada (producto abierto)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Monto adeudado (Gs.)</label>
+      <input type="number" id="md-monto" placeholder="Ej: 120000">
+    </div>
+    <div class="form-group">
+      <label>Nota</label>
+      <textarea id="md-nota" rows="2"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-deuda')">Cancelar</button>
+      <button class="btn btn-red" onclick="confirmarDeuda()">Registrar Deuda</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: RETIRO DE PRODUCTO (ADMIN)
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-retiro">
+  <div class="modal">
+    <div class="modal-title">Registrar Retiro de Producto</div>
+    <p style="color:var(--mid);font-size:14px;margin-bottom:16px">El vendedor retira el producto de la tienda. Quedará bajo su responsabilidad.</p>
+    <div class="form-group">
+      <label>Vendedor</label>
+      <select id="mr-vendedor"></select>
+    </div>
+    <div class="form-group">
+      <label>Producto retirado</label>
+      <select id="mr-producto"></select>
+    </div>
+    <div class="form-group">
+      <label>Fecha de retiro</label>
+      <input type="date" id="mr-fecha">
+    </div>
+    <div id="mr-warning" class="alert alert-warn" style="display:none"><span class="alert-icon">⚠️</span><span id="mr-warning-text"></span></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-retiro')">Cancelar</button>
+      <button class="btn btn-orange" onclick="confirmarRetiro()">Registrar Retiro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PRODUCTO -->
+<div class="modal-overlay" id="modal-producto">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="mp-title">Nuevo Producto</div>
+      <button class="modal-close" onclick="closeModal('modal-producto')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Nombre del Producto</label>
+      <input type="text" id="mp-nombre" placeholder="Ej: Magnesio Complejo">
+    </div>
+    <div class="form-group">
+      <label>Precio de Venta (Gs.)</label>
+      <input type="number" id="mp-precio" placeholder="Ej: 120000" oninput="calcularComisionModal()">
+    </div>
+    <div class="form-group">
+      <label>Costo Tienda (Gs.) — lo que rendís a NaturaVital</label>
+      <input type="number" id="mp-costo" placeholder="Ej: 96000">
+    </div>
+    <div class="form-group">
+      <label>Comisión Vendedor (Gs.) — se calcula automáticamente</label>
+      <input type="number" id="mp-comision" placeholder="Calculado automáticamente">
+      <div style="font-size:12px;color:var(--mid);margin-top:4px">= Precio Venta − Costo Tienda</div>
+    </div>
+    <div class="form-group" id="mp-activo-group">
+      <label><input type="checkbox" id="mp-activo" checked style="margin-right:6px">Producto activo (visible para vendedores)</label>
+    </div>
+    <div class="form-group">
+      <label>Stock disponible (frascos en tienda)</label>
+      <input type="number" id="mp-stock" placeholder="Ej: 10" min="0">
+    </div>
+    <div class="error-msg" id="mp-error"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-producto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarProducto()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  SUPABASE CONFIG
+// ══════════════════════════════════════════════════════════════
+const SUPA_URL = 'https://boktqeijsnrvxuxvoffu.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJva3RxZWlqc25ydnh1eHZvZmZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3ODE5NDQsImV4cCI6MjA5MDM1Nzk0NH0.eluQkbk9hYC-EGW--ISw9Lb-9BCz-mT9A3e3pI8jntY';
+
+const H = { 'Content-Type':'application/json', 'apikey': SUPA_KEY, 'Authorization':'Bearer '+SUPA_KEY };
+
+async function sbGet(table, params=''){
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}?${params}`, { headers: H });
+  if(!r.ok){ console.error('sbGet error',table,await r.text()); return []; }
+  return r.json();
+}
+async function sbPost(table, body){
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}`, {
+    method:'POST', headers:{...H,'Prefer':'return=representation'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ console.error('sbPost error',table,await r.text()); return null; }
+  const d = await r.json(); return Array.isArray(d)?d[0]:d;
+}
+async function sbPatch(table, match, body){
+  const q = Object.entries(match).map(([k,v])=>`${k}=eq.${encodeURIComponent(v)}`).join('&');
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}?${q}`, {
+    method:'PATCH', headers:{...H,'Prefer':'return=representation'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ console.error('sbPatch error',table,await r.text()); return null; }
+  return r.json();
+}
+
+// Auth via Supabase Auth API
+async function sbSignIn(email, pass){
+  const r = await fetch(`${SUPA_URL}/auth/v1/token?grant_type=password`, {
+    method:'POST', headers:{'Content-Type':'application/json','apikey':SUPA_KEY},
+    body: JSON.stringify({email, password:pass})
+  });
+  const d = await r.json();
+  if(!r.ok){ console.error('LOGIN ERROR:', JSON.stringify(d)); return {error: d.error_description||d.msg||d.message||'Error de login'}; }
+  return d;
+}
+async function sbSignOut(token){
+  await fetch(`${SUPA_URL}/auth/v1/logout`, {
+    method:'POST', headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+token}
+  });
+}
+async function sbSignUp(email, pass){
+  const r = await fetch(`${SUPA_URL}/auth/v1/signup`, {
+    method:'POST', headers:{'Content-Type':'application/json','apikey':SUPA_KEY},
+    body: JSON.stringify({email, password:pass})
+  });
+  const d = await r.json();
+  if(!r.ok) return {error: d.error_description||d.msg||'Error al crear usuario'};
+  return d;
+}
+
+// Usar token del usuario logueado para queries autenticadas
+function authHeaders(){
+  const token = sessionStorage.getItem('nv_token') || SUPA_KEY;
+  return { 'Content-Type':'application/json', 'apikey':SUPA_KEY, 'Authorization':'Bearer '+token };
+}
+async function sbGetAuth(table, params=''){
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}?${params}`, { headers: authHeaders() });
+  if(!r.ok){ console.error('sbGetAuth error',table,await r.text()); return []; }
+  return r.json();
+}
+async function sbPostAuth(table, body){
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}`, {
+    method:'POST', headers:{...authHeaders(),'Prefer':'return=representation'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ console.error('sbPostAuth error',table,await r.text()); return null; }
+  const d = await r.json(); return Array.isArray(d)?d[0]:d;
+}
+async function sbPatchAuth(table, match, body){
+  const q = Object.entries(match).map(([k,v])=>`${k}=eq.${encodeURIComponent(v)}`).join('&');
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}?${q}`, {
+    method:'PATCH', headers:{...authHeaders(),'Prefer':'return=representation'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ console.error('sbPatchAuth error',table,await r.text()); return null; }
+  return r.json();
+}
+
+// ── SK helpers: usan service role key para operaciones admin (bypass RLS) ──
+const SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJva3RxZWlqc25ydnh1eHZvZmZ1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NDc4MTk0NCwiZXhwIjoyMDkwMzU3OTQ0fQ.VkoSf81JOYTEKHdfhEC3gCbb44-zm1QF2TH6COoK4ck';
+async function sbPostSK(table, body){
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}`, {
+    method:'POST', headers:{'Content-Type':'application/json','apikey':SK,'Authorization':'Bearer '+SK,'Prefer':'return=representation'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ console.error('sbPostSK error',table,await r.text()); return null; }
+  const d = await r.json(); return Array.isArray(d)?d[0]:d;
+}
+async function sbPatchSK(table, match, body){
+  const q = Object.entries(match).map(([k,v])=>`${k}=eq.${encodeURIComponent(v)}`).join('&');
+  const r = await fetch(`${SUPA_URL}/rest/v1/${table}?${q}`, {
+    method:'PATCH', headers:{'Content-Type':'application/json','apikey':SK,'Authorization':'Bearer '+SK,'Prefer':'return=representation'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ console.error('sbPatchSK error',table,await r.text()); return null; }
+  return r.json();
+}
+
+// ── PRODUCTOS (cargados desde Supabase) ──
+let PRODUCTOS = [];
+function getProducto(id){ return PRODUCTOS.find(p=>p.id===id) }
+async function cargarProductos(){
+  const rows = await sbGetAuth('productos','activo=eq.true&order=nombre.asc');
+  PRODUCTOS = rows||[];
+}
+
+// Cache en memoria para la sesión (evita re-fetch constante en renders)
+const CACHE = {};
+async function getAll(table, filter=''){
+  const key = table+'|'+filter;
+  // Sin cache agresivo — siempre fresco para datos críticos
+  const rows = await sbGetAuth(table, filter);
+  CACHE[key] = rows;
+  return rows||[];
+}
+
+function gs(n){ return 'Gs. '+Number(n).toLocaleString('es-PY') }
+function fmtDate(d){ if(!d) return '—'; return new Date(d+'T00:00:00').toLocaleDateString('es-PY',{day:'2-digit',month:'2-digit',year:'numeric'}) }
+function today(){ return new Date().toISOString().split('T')[0] }
+function uid(){ return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2,6) }
+
+async function logActivity(msg){
+  // Guardamos en localStorage solo como log local (activity no tiene tabla en supabase en este MVP)
+  try{
+    const a = JSON.parse(localStorage.getItem('nv_activity')||'[]');
+    a.unshift({ msg, date: new Date().toISOString() });
+    if(a.length>50) a.pop();
+    localStorage.setItem('nv_activity', JSON.stringify(a));
+  }catch(e){}
+}
+function getActivity(){ try{ return JSON.parse(localStorage.getItem('nv_activity')||'[]') }catch(e){return []} }
+
+// ══════════════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════════════
+let currentUser = null;
+
+async function doLogin(){
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  // Si el usuario no pone @, asumimos dominio interno (vendedores)
+  const fullEmail = email.includes('@') ? email : `${email}@vendedor.naturavital.com`;
+  const pass  = document.getElementById('login-pass').value;
+  const err   = document.getElementById('login-error');
+  const btn   = document.querySelector('#login-screen .btn-primary');
+  btn.textContent = 'Ingresando...'; btn.disabled = true;
+
+  const res = await sbSignIn(fullEmail, pass);
+  btn.textContent = 'Ingresar'; btn.disabled = false;
+
+  if(res.error){ err.textContent = 'Usuario o contraseña incorrectos.'; err.style.display='block'; return; }
+  err.style.display='none';
+
+  // Guardar token
+  sessionStorage.setItem('nv_token', res.access_token);
+  sessionStorage.setItem('nv_uid', res.user.id);
+
+  // Cargar perfil
+  const profiles = await sbGetAuth('profiles', `id=eq.${res.user.id}`);
+  if(!profiles||!profiles.length){ err.textContent='Usuario sin perfil. Contactá al admin.'; err.style.display='block'; return; }
+  const profile = profiles[0];
+  if(!profile.activo){ err.textContent='Tu cuenta está desactivada.'; err.style.display='block'; return; }
+
+  currentUser = { ...profile, email: res.user.email };
+  launchApp();
+}
+
+async function doLogout(){
+  const token = sessionStorage.getItem('nv_token');
+  if(token) await sbSignOut(token);
+  currentUser=null;
+  sessionStorage.clear();
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-pass').value='';
+}
+
+async function tryAutoLogin(){
+  const token = sessionStorage.getItem('nv_token');
+  const uid2  = sessionStorage.getItem('nv_uid');
+  if(!token||!uid2) return false;
+  const profiles = await sbGetAuth('profiles', `id=eq.${uid2}`);
+  if(!profiles||!profiles.length) return false;
+  const profile = profiles[0];
+  if(!profile.activo) return false;
+  // Necesitamos el email — lo obtenemos del token JWT
+  try{
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    currentUser = { ...profile, email: payload.email };
+  } catch(e){ currentUser = profile; }
+  return true;
+}
+
+function launchApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('topbar-name').textContent = currentUser.nombre;
+  document.getElementById('topbar-role').textContent = currentUser.rol==='admin'?'Admin':'Vendedor';
+
+  const tabsAdmin = document.getElementById('tabs-admin');
+  const tabsVend  = document.getElementById('tabs-vendedor');
+
+  if(currentUser.rol==='admin'){
+    tabsAdmin.style.display='flex';
+    tabsVend.style.display='none';
+    showTab('admin-dashboard');
+    renderAdminDash();
+  } else {
+    tabsAdmin.style.display='none';
+    tabsVend.style.display='flex';
+    showTab('vend-dashboard');
+    renderVendDash();
+    renderVentaProductGrid();
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TAB NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function showTab(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+
+  // update tab highlight
+  const allTabs = document.querySelectorAll('.tab');
+  allTabs.forEach(t=>{
+    t.classList.remove('active');
+    if(t.getAttribute('onclick')===`showTab('${pageId}')`) t.classList.add('active');
+  });
+
+  // lazy render
+  if(pageId==='admin-dashboard') renderAdminDash();
+  if(pageId==='admin-vendedores') renderAdminVendedores();
+  if(pageId==='admin-ventas') renderAdminVentas();
+  if(pageId==='admin-retiros') renderAdminRetiros();
+  if(pageId==='admin-deudas') renderAdminDeudas();
+  if(pageId==='admin-bonos') renderAdminBonos();
+  if(pageId==='admin-productos') renderAdminProductos();
+  if(pageId==='vend-dashboard') renderVendDash();
+  if(pageId==='vend-mis-ventas') renderVendVentas();
+  if(pageId==='vend-retiros') renderVendRetiros();
+  if(pageId==='vend-comisiones') renderVendComisiones();
+  if(pageId==='vend-nueva-venta') renderVendRetiroWarning();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  HELPERS — comisión real (considera deuda activa)
+// ══════════════════════════════════════════════════════════════
+function getVendedorDeudaActiva(deudas, vendedorId){
+  return deudas.filter(d=>d.vendedor_id===vendedorId && d.estado==='activa').reduce((s,d)=>s+d.saldo,0);
+}
+
+async function aplicarComisionADeuda(vendedorId, comisionBase){
+  const deudas = await sbGetAuth('deudas', `vendedor_id=eq.${vendedorId}&estado=eq.activa&order=fecha.asc`);
+  if(!deudas||!deudas.length) return;
+  let restante = comisionBase;
+  for(const d of deudas){
+    if(restante<=0) break;
+    const abono = Math.min(d.saldo, restante);
+    const nuevoSaldo = d.saldo - abono;
+    restante -= abono;
+    await sbPatchSK('deudas', {id:d.id}, { saldo: nuevoSaldo, estado: nuevoSaldo<=0?'pagada':'activa' });
+  }
+}
+
+function getRetirosActivos(retiros, vendedorId){
+  return retiros.filter(r=>r.vendedor_id===vendedorId && r.estado==='activo').length;
+}
+
+function getConteoVentasConsecutivas(ventas, bonos, vendedorId){
+  const propiosBonos = bonos.filter(b=>b.vendedor_id===vendedorId);
+  const lastBono = propiosBonos.length>0 ? propiosBonos[propiosBonos.length-1].fecha : null;
+  return ventas.filter(v=>v.vendedor_id===vendedorId && v.estado==='validada' && (!lastBono||v.fecha>lastBono)).length;
+}
+
+function getProductoMasVendido(ventas, bonos, vendedorId){
+  const propiosBonos = bonos.filter(b=>b.vendedor_id===vendedorId);
+  const desde = propiosBonos.length>0 ? propiosBonos[propiosBonos.length-1].fecha : null;
+  const filtradas = ventas.filter(v=>v.vendedor_id===vendedorId && v.estado==='validada' && (!desde||v.fecha>desde));
+  const counts={};
+  filtradas.forEach(v=>{ counts[v.producto_id]=(counts[v.producto_id]||0)+1 });
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  return top ? top[0] : null;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ADMIN RENDERS
+// ══════════════════════════════════════════════════════════════
+async function renderAdminDash(){
+  const [profiles, ventas, deudas] = await Promise.all([
+    sbGetAuth('profiles','rol=eq.vendedor'),
+    sbGetAuth('ventas','order=fecha.desc'),
+    sbGetAuth('deudas',''),
+  ]);
+
+  const totalVentas   = ventas.filter(v=>v.estado==='validada').length;
+  const totalComision = ventas.filter(v=>v.estado==='validada').reduce((s,v)=>s+v.comision_base,0);
+  const pendientes    = ventas.filter(v=>v.estado==='pendiente').length;
+  const deudasActivas = deudas.filter(d=>d.estado==='activa').reduce((s,d)=>s+d.saldo,0);
+
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="stat-card blue"><div class="stat-label">Vendedores</div><div class="stat-value">${profiles.length}</div></div>
+    <div class="stat-card green"><div class="stat-label">Ventas Validadas</div><div class="stat-value">${totalVentas}</div></div>
+    <div class="stat-card"><div class="stat-label">Comisiones Generadas</div><div class="stat-value" style="font-size:18px">${gs(totalComision)}</div></div>
+    <div class="stat-card orange"><div class="stat-label">Pend. Validación</div><div class="stat-value">${pendientes}</div></div>
+    <div class="stat-card red"><div class="stat-label">Deudas Activas</div><div class="stat-value" style="font-size:18px">${gs(deudasActivas)}</div></div>
+  `;
+
+  // Ranking
+  const ranking = profiles.map(u=>{
+    const vv = ventas.filter(v=>v.vendedor_id===u.id && v.estado==='validada');
+    return { nombre:u.nombre, count:vv.length, total:vv.reduce((s,v)=>s+v.precio_tienda,0) };
+  }).sort((a,b)=>b.count-a.count);
+
+  document.getElementById('ranking-list').innerHTML = ranking.length ? ranking.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:20px;min-width:28px">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</span>
+      <div style="flex:1">
+        <div style="font-weight:600">${r.nombre}</div>
+        <div style="font-size:13px;color:var(--mid)">${r.count} ventas · ${gs(r.total)}</div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty-state"><div class="es-icon">📊</div><p>Sin datos aún</p></div>';
+
+  // Pendientes
+  const pend = ventas.filter(v=>v.estado==='pendiente').slice(0,5);
+  document.getElementById('pending-ventas-list').innerHTML = pend.length ? pend.map(v=>{
+    const vend = profiles.find(u=>u.id===v.vendedor_id); const prod = getProducto(v.producto_id);
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:600;font-size:14px">${prod?prod.nombre:'?'}</div>
+        <div style="font-size:12px;color:var(--mid)">${vend?vend.nombre:'?'} · ${fmtDate(v.fecha)}</div>
+      </div>
+      <button class="btn btn-sm btn-green" onclick="abrirModalVenta('${v.id}')">Revisar</button>
+    </div>`;
+  }).join('') : '<div class="empty-state"><p>Sin ventas pendientes ✓</p></div>';
+
+  // Timeline local
+  const activity = getActivity();
+  document.getElementById('admin-timeline').innerHTML = activity.length ? activity.slice(0,10).map(a=>`
+    <li><div class="timeline-date">${fmtDate(a.date.split('T')[0])}</div><div class="timeline-text">${a.msg}</div></li>
+  `).join('') : '<div class="empty-state"><p>Sin actividad registrada</p></div>';
+}
+
+async function renderAdminVendedores(){
+  const [profiles, ventas, deudas, retiros] = await Promise.all([
+    sbGetAuth('profiles','rol=eq.vendedor'),
+    sbGetAuth('ventas',''),
+    sbGetAuth('deudas',''),
+    sbGetAuth('retiros',''),
+  ]);
+  const el = document.getElementById('vendedores-list');
+  if(!profiles.length){ el.innerHTML='<div class="empty-state"><div class="es-icon">👥</div><p>No hay vendedores registrados aún. Usá la pestaña "Nuevo Vendedor".</p></div>'; return; }
+
+  el.innerHTML = profiles.map(u=>{
+    const vv   = ventas.filter(v=>v.vendedor_id===u.id&&v.estado==='validada');
+    const deuda = getVendedorDeudaActiva(deudas, u.id);
+    const nRet = getRetirosActivos(retiros, u.id);
+    const inicial = u.nombre.charAt(0).toUpperCase();
+    return `<div class="vendedor-card" onclick="abrirModalVendedor('${u.id}')">
+      <div class="vendedor-avatar">${inicial}</div>
+      <div class="vendedor-info">
+        <div class="vendedor-name">${u.nombre}</div>
+        <div class="vendedor-meta">${u.zona||''} · ${u.cedula||''}</div>
+        <div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
+          <span class="badge badge-ok">${vv.length} ventas validadas</span>
+          ${deuda>0?`<span class="badge badge-debt">Deuda: ${gs(deuda)}</span>`:''}
+          ${nRet>0?`<span class="badge badge-pending">${nRet} retiro${nRet>1?'s':''} activo${nRet>1?'s':''}</span>`:''}
+        </div>
+      </div>
+      <span style="color:var(--gold);font-size:20px">›</span>
+    </div>`;
+  }).join('');
+}
+
+async function renderAdminVentas(){
+  const filtro = document.getElementById('filter-estado-venta')?.value||'';
+  let params = 'order=fecha.desc';
+  if(filtro) params += `&estado=eq.${filtro}`;
+  const [ventas, profiles] = await Promise.all([
+    sbGetAuth('ventas', params),
+    sbGetAuth('profiles','rol=eq.vendedor'),
+  ]);
+  const tbody = document.getElementById('admin-ventas-tbody');
+  if(!ventas.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mid)">Sin registros</td></tr>'; return; }
+  tbody.innerHTML = ventas.map(v=>{
+    const vend = profiles.find(u=>u.id===v.vendedor_id); const prod = getProducto(v.producto_id);
+    const badgeCls = v.estado==='validada'?'badge-ok':v.estado==='rechazada'?'badge-rejected':'badge-pending';
+    return `<tr>
+      <td>${fmtDate(v.fecha)}</td>
+      <td>${vend?vend.nombre:'?'}</td>
+      <td>${prod?prod.nombre:'?'}</td>
+      <td>${gs(prod?prod.precio:0)}</td>
+      <td style="color:var(--green);font-weight:600">${gs(prod?prod.comision:0)}</td>
+      <td><span class="badge ${badgeCls}">${v.estado}</span></td>
+      <td><div class="td-actions">
+        ${v.estado==='pendiente'?`<button class="btn btn-sm btn-green" onclick="abrirModalVenta('${v.id}')">Revisar</button>`:''}
+        <button class="btn btn-sm btn-outline" onclick="abrirModalVenta('${v.id}')">Ver</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function renderAdminRetiros(){
+  const [retiros, profiles] = await Promise.all([
+    sbGetAuth('retiros','order=fecha.desc'),
+    sbGetAuth('profiles','rol=eq.vendedor'),
+  ]);
+  const tbody = document.getElementById('admin-retiros-tbody');
+  if(!retiros.length){ tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mid)">Sin retiros registrados</td></tr>'; return; }
+  tbody.innerHTML = retiros.map(r=>{
+    const vend = profiles.find(u=>u.id===r.vendedor_id); const prod = getProducto(r.producto_id);
+    const badgeCls = r.estado==='activo'?'badge-pending':'badge-ok';
+    return `<tr>
+      <td>${fmtDate(r.fecha)}</td>
+      <td>${vend?vend.nombre:'?'}</td>
+      <td>${prod?prod.nombre:'?'}</td>
+      <td>${gs(prod?prod.costo:0)}</td>
+      <td><span class="badge ${badgeCls}">${r.estado}</span></td>
+      <td><div class="td-actions">
+        ${r.estado==='activo'?`<button class="btn btn-sm btn-green" onclick="marcarRetiroRendido('${r.id}')">Marcar Rendido</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function renderAdminDeudas(){
+  const [deudas, profiles] = await Promise.all([
+    sbGetAuth('deudas','estado=eq.activa'),
+    sbGetAuth('profiles','rol=eq.vendedor'),
+  ]);
+  const el = document.getElementById('deudas-list');
+  if(!deudas.length){ el.innerHTML='<div class="alert alert-success"><span class="alert-icon">✅</span><span>No hay deudas activas.</span></div>'; return; }
+  el.innerHTML = deudas.map(d=>{
+    const vend = profiles.find(u=>u.id===d.vendedor_id);
+    const pct = Math.min(100, Math.round(((d.monto_original-d.saldo)/d.monto_original)*100));
+    return `<div class="card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div style="font-weight:700;font-size:16px">${vend?vend.nombre:'?'}</div>
+          <div style="font-size:13px;color:var(--mid);margin-top:2px">Motivo: ${d.motivo} · ${fmtDate(d.fecha)}</div>
+          ${d.nota?`<div style="font-size:13px;color:var(--mid);margin-top:2px">${d.nota}</div>`:''}
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:700;color:var(--red)">${gs(d.saldo)}</div>
+          <div style="font-size:12px;color:var(--mid)">de ${gs(d.monto_original)} adeudado</div>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="font-size:12px;color:var(--mid);margin-bottom:4px">Progreso de pago: ${pct}%</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function renderAdminBonos(){
+  const [profiles, ventas, bonos] = await Promise.all([
+    sbGetAuth('profiles','rol=eq.vendedor'),
+    sbGetAuth('ventas','estado=eq.validada'),
+    sbGetAuth('bonos','order=fecha.asc'),
+  ]);
+  const el = document.getElementById('bonos-list');
+  if(!profiles.length){ el.innerHTML='<div class="empty-state"><p>Sin vendedores registrados</p></div>'; return; }
+  el.innerHTML = profiles.map(u=>{
+    const count = getConteoVentasConsecutivas(ventas, bonos, u.id);
+    const pct = Math.min(100,Math.round((count/10)*100));
+    const propiosBonos = bonos.filter(b=>b.vendedor_id===u.id);
+    const topProd = getProductoMasVendido(ventas, bonos, u.id);
+    const topObj  = topProd?getProducto(topProd):null;
+    const listo   = count>=10;
+    return `<div class="card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div style="font-weight:700;font-size:16px">${u.nombre}</div>
+          <div style="font-size:13px;color:var(--mid);margin-top:2px">${count}/10 ventas validadas en período actual</div>
+          ${propiosBonos.length>0?`<div style="font-size:12px;color:var(--mid)">Bonos otorgados: ${propiosBonos.length}</div>`:''}
+        </div>
+        <div>${listo?`<button class="btn btn-gold btn-sm" onclick="otorgarBono('${u.id}')">🎁 Otorgar Bono</button>`:''}</div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="progress-bar"><div class="progress-fill ${pct<50?'orange':''}" style="width:${pct}%"></div></div>
+      </div>
+      ${listo&&topObj?`<div class="alert alert-info" style="margin-top:12px"><span class="alert-icon">🎁</span><span>Producto más vendido: <strong>${topObj.nombre}</strong> — Valor: ${gs(topObj.precio)}</span></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+async function otorgarBono(vendedorId){
+  const [ventas, bonos] = await Promise.all([
+    sbGetAuth('ventas','estado=eq.validada'),
+    sbGetAuth('bonos','order=fecha.asc'),
+  ]);
+  const topProd = getProductoMasVendido(ventas, bonos, vendedorId);
+  await sbPostAuth('bonos', { id:uid(), vendedor_id:vendedorId, producto_id:topProd, fecha:today() });
+  const profiles = await sbGetAuth('profiles',`id=eq.${vendedorId}`);
+  const vend = profiles[0];
+  await logActivity(`🎁 Bono otorgado a ${vend?vend.nombre:'?'}: ${topProd?getProducto(topProd)?.nombre:'producto'}`);
+  renderAdminBonos();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ADMIN: NUEVO VENDEDOR
+// ══════════════════════════════════════════════════════════════
+async function registrarVendedor(){
+  const nombre  = document.getElementById('nv-nombre').value.trim();
+  const cedula  = document.getElementById('nv-cedula').value.trim();
+  const tel     = document.getElementById('nv-tel').value.trim();
+  const usuario = document.getElementById('nv-usuario').value.trim().toLowerCase();
+  const pass    = document.getElementById('nv-pass').value;
+  const zona    = document.getElementById('nv-zona').value.trim();
+  const errEl   = document.getElementById('nv-error');
+  const btn     = document.querySelector('#admin-nuevo-vendedor .btn-primary');
+
+  if(!nombre||!usuario||!pass||!cedula){ show(errEl,'Completá nombre, cédula, usuario y contraseña.'); return; }
+  if(!/^[a-z0-9._]+$/.test(usuario)){ show(errEl,'El usuario solo puede tener letras, números y puntos.'); return; }
+  if(pass.length<6){ show(errEl,'La contraseña debe tener al menos 6 caracteres.'); return; }
+
+  // Convertir usuario a email interno
+  const email = `${usuario}@vendedor.naturavital.com`;
+
+  btn.textContent='Creando...'; btn.disabled=true;
+
+  // 1. Crear usuario via Admin API (no requiere confirmación de email)
+  const sk = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJva3RxZWlqc25ydnh1eHZvZmZ1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NDc4MTk0NCwiZXhwIjoyMDkwMzU3OTQ0fQ.VkoSf81JOYTEKHdfhEC3gCbb44-zm1QF2TH6COoK4ck';
+  const authR = await fetch(`${SUPA_URL}/auth/v1/admin/users`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':sk,'Authorization':'Bearer '+sk},
+    body: JSON.stringify({ email, password:pass, email_confirm:true })
+  });
+  const authRes = await authR.json();
+  if(!authR.ok){ btn.textContent='Crear cuenta de Vendedor'; btn.disabled=false; show(errEl, authRes.msg||authRes.message||'Error al crear usuario.'); return; }
+
+  const userId = authRes.id;
+  if(!userId){ btn.textContent='Crear cuenta de Vendedor'; btn.disabled=false; show(errEl,'Error al obtener ID del usuario.'); return; }
+
+  // 2. Crear perfil usando el JWT del admin logueado
+  const perfil = await sbPostAuth('profiles', { id:userId, nombre, cedula, tel, zona, rol:'vendedor', activo:true, fecha_alta:today() });
+  if(!perfil){ btn.textContent='Crear cuenta de Vendedor'; btn.disabled=false; show(errEl,'Usuario creado pero error al guardar perfil. Revisá la consola.'); return; }
+  await logActivity(`👤 Nuevo vendedor registrado: ${nombre} (usuario: ${usuario})`);
+
+  btn.textContent='Crear cuenta de Vendedor'; btn.disabled=false;
+  ['nv-nombre','nv-cedula','nv-tel','nv-usuario','nv-pass','nv-zona'].forEach(id=>document.getElementById(id).value='');
+  errEl.style.color='var(--green)';
+  errEl.textContent=`✅ Vendedor "${nombre}" creado. Usuario: ${usuario} / Contraseña: la que ingresaste.`;
+  errEl.style.display='block';
+  setTimeout(()=>{ errEl.style.display='none'; errEl.style.color='var(--red)'; },8000);
+}
+
+function show(el,msg){ el.textContent=msg; el.style.display='block'; }
+
+// ══════════════════════════════════════════════════════════════
+//  ADMIN: PRODUCTOS
+// ══════════════════════════════════════════════════════════════
+async function renderAdminProductos(){
+  const productos = await sbGetAuth('productos','order=nombre.asc');
+  const tbody = document.getElementById('productos-tbody');
+  if(!productos.length){
+    tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mid)">Sin productos registrados</td></tr>';
+    return;
+  }
+  tbody.innerHTML = productos.map(p=>{
+    const stockColor = p.stock<=0?'var(--red)':p.stock<=3?'var(--orange)':'var(--green)';
+    return `<tr>
+      <td style="font-weight:600">${p.nombre}</td>
+      <td>${gs(p.precio)}</td>
+      <td>${gs(p.costo)}</td>
+      <td style="color:var(--gold);font-weight:600">${gs(p.comision)}</td>
+      <td style="font-weight:700;color:${stockColor}">${p.stock||0} u.</td>
+      <td><span class="badge ${p.activo?'badge-ok':'badge-rejected'}">${p.activo?'Activo':'Inactivo'}</span></td>
+      <td>
+        <button class="btn btn-outline" style="padding:4px 12px;font-size:13px" onclick="abrirModalProducto('${p.id}')">Editar</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+let modalProductoId = null;
+async function abrirModalProducto(productoId){
+  modalProductoId = productoId;
+  document.getElementById('mp-error').style.display='none';
+  if(productoId){
+    document.getElementById('mp-title').textContent='Editar Producto';
+    const rows = await sbGetAuth('productos',`id=eq.${productoId}`);
+    const p = rows[0];
+    document.getElementById('mp-nombre').value   = p.nombre;
+    document.getElementById('mp-precio').value   = p.precio;
+    document.getElementById('mp-costo').value    = p.costo;
+    document.getElementById('mp-comision').value = p.comision;
+    document.getElementById('mp-activo').checked = p.activo;
+    document.getElementById('mp-stock').value    = p.stock||0;
+  } else {
+    document.getElementById('mp-title').textContent='Nuevo Producto';
+    document.getElementById('mp-nombre').value   = '';
+    document.getElementById('mp-precio').value   = '';
+    document.getElementById('mp-costo').value    = '';
+    document.getElementById('mp-comision').value = '';
+    document.getElementById('mp-activo').checked = true;
+    document.getElementById('mp-stock').value    = 0;
+  }
+  openModal('modal-producto');
+}
+
+function calcularComisionModal(){
+  const precio  = parseInt(document.getElementById('mp-precio').value)||0;
+  const costo   = parseInt(document.getElementById('mp-costo').value)||0;
+  if(precio>0) document.getElementById('mp-comision').value = precio - costo;
+}
+
+async function guardarProducto(){
+  const nombre   = document.getElementById('mp-nombre').value.trim();
+  const precio   = parseInt(document.getElementById('mp-precio').value)||0;
+  const costo    = parseInt(document.getElementById('mp-costo').value)||0;
+  const comision = parseInt(document.getElementById('mp-comision').value)||0;
+  const activo   = document.getElementById('mp-activo').checked;
+  const stock    = parseInt(document.getElementById('mp-stock').value)||0;
+  const errEl    = document.getElementById('mp-error');
+
+  if(!nombre)   { show(errEl,'Ingresá el nombre del producto.'); return; }
+  if(precio<=0) { show(errEl,'El precio debe ser mayor a 0.'); return; }
+  if(costo<=0)  { show(errEl,'El costo debe ser mayor a 0.'); return; }
+  if(costo>=precio){ show(errEl,'El costo debe ser menor al precio de venta.'); return; }
+
+  if(modalProductoId){
+    await sbPatchAuth('productos',{id:modalProductoId},{nombre,precio,costo,comision,activo,stock});
+  } else {
+    const id = nombre.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)+Date.now().toString(36).slice(-4);
+    await sbPostAuth('productos',{id,nombre,precio,costo,comision,activo,stock});
+  }
+  // Recargar productos en memoria
+  await cargarProductos();
+  closeModal('modal-producto');
+  renderAdminProductos();
+  // Refrescar grilla de venta si el vendedor está logueado
+  if(currentUser&&currentUser.rol==='vendedor') renderVentaProductGrid();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MODAL: VENDEDOR DETAIL
+// ══════════════════════════════════════════════════════════════
+async function abrirModalVendedor(userId){
+  const [profiles, ventas, deudas, bonos] = await Promise.all([
+    sbGetAuth('profiles',`id=eq.${userId}`),
+    sbGetAuth('ventas',`vendedor_id=eq.${userId}&order=fecha.desc`),
+    sbGetAuth('deudas',`vendedor_id=eq.${userId}`),
+    sbGetAuth('bonos',`vendedor_id=eq.${userId}&order=fecha.asc`),
+  ]);
+  const user = profiles[0]; if(!user) return;
+  const deudaTotal = getVendedorDeudaActiva(deudas, userId);
+  const validadas = ventas.filter(v=>v.estado==='validada');
+  const totalComision = validadas.reduce((s,v)=>s+v.comision_base,0);
+
+  document.getElementById('mv-title').textContent = user.nombre;
+  document.getElementById('mv-content').innerHTML = `
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card green"><div class="stat-label">Ventas Validadas</div><div class="stat-value">${validadas.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Comisiones Generadas</div><div class="stat-value" style="font-size:16px">${gs(totalComision)}</div></div>
+      <div class="stat-card ${deudaTotal>0?'red':'green'}"><div class="stat-label">Deuda Activa</div><div class="stat-value" style="font-size:16px">${gs(deudaTotal)}</div></div>
+    </div>
+    <div style="margin:16px 0">
+      <div style="font-size:13px;color:var(--mid)"><strong>CI:</strong> ${user.cedula||'—'} · <strong>Tel:</strong> ${user.tel||'—'} · <strong>Zona:</strong> ${user.zona||'—'}</div>
+      <div style="font-size:13px;color:var(--mid)"><strong>Alta:</strong> ${user.fecha_alta?fmtDate(user.fecha_alta):'—'}</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn btn-sm btn-orange" onclick="abrirModalDeuda('${userId}');closeModal('modal-vendedor')">Registrar Deuda/Impago</button>
+      <button class="btn btn-sm btn-blue" onclick="abrirModalRetiro('${userId}');closeModal('modal-vendedor')">Registrar Retiro</button>
+    </div>
+    <div class="divider"></div>
+    <strong style="font-size:14px">Últimas Ventas</strong>
+    <div style="margin-top:10px">
+      ${ventas.slice(0,5).map(v=>{
+        const prod=getProducto(v.producto_id);
+        const bc=v.estado==='validada'?'badge-ok':v.estado==='rechazada'?'badge-rejected':'badge-pending';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:14px">${prod?prod.nombre:'?'} — ${fmtDate(v.fecha)}</span>
+          <span class="badge ${bc}">${v.estado}</span>
+        </div>`;
+      }).join('')||'<div style="color:var(--mid);font-size:14px">Sin ventas registradas</div>'}
+    </div>
+    ${bonos.length>0?`<div class="divider"></div><strong style="font-size:14px">Bonos Otorgados (${bonos.length})</strong>
+    <div style="margin-top:8px">${bonos.map(b=>{const p=getProducto(b.producto_id);return `<div style="font-size:13px;color:var(--mid)">· ${p?p.nombre:'?'} — ${fmtDate(b.fecha)}</div>`}).join('')}</div>`:''}
+  `;
+  openModal('modal-vendedor');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MODAL: VENTA (ADMIN)
+// ══════════════════════════════════════════════════════════════
+let modalVentaId = null;
+let modalVentaData = null;
+async function abrirModalVenta(ventaId){
+  modalVentaId = ventaId;
+  const ventas = await sbGetAuth('ventas',`id=eq.${ventaId}`);
+  if(!ventas||!ventas.length) return;
+  const venta = ventas[0];
+  modalVentaData = venta;
+  const profiles = await sbGetAuth('profiles',`id=eq.${venta.vendedor_id}`);
+  const vend = profiles[0];
+  const prod = getProducto(venta.producto_id);
+  const bc = venta.estado==='validada'?'badge-ok':venta.estado==='rechazada'?'badge-rejected':'badge-pending';
+  document.getElementById('mv-venta-content').innerHTML = `
+    <table style="width:100%;font-size:14px;border-collapse:collapse">
+      <tr><td style="padding:6px 0;color:var(--mid);width:140px">Vendedor</td><td><strong>${vend?vend.nombre:'?'}</strong></td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Producto</td><td><strong>${prod?prod.nombre:'?'}</strong></td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Precio tienda</td><td>${gs(prod?prod.precio:0)}</td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Comisión (20%)</td><td style="color:var(--green);font-weight:600">${gs(prod?prod.comision:0)}</td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Precio cobrado</td><td>${gs(venta.precio_cobrado||0)}</td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Cliente</td><td>${venta.cliente||'—'}</td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Fecha</td><td>${fmtDate(venta.fecha)}</td></tr>
+      <tr><td style="padding:6px 0;color:var(--mid)">Estado</td><td><span class="badge ${bc}">${venta.estado}</span></td></tr>
+      ${venta.obs?`<tr><td style="padding:6px 0;color:var(--mid)">Observaciones</td><td>${venta.obs}</td></tr>`:''}
+      ${venta.nota_admin?`<tr><td style="padding:6px 0;color:var(--mid)">Nota Admin</td><td>${venta.nota_admin}</td></tr>`:''}
+    </table>
+  `;
+  document.getElementById('mv-nota').value = '';
+  openModal('modal-venta');
+}
+
+async function accionVenta(nuevoEstado){
+  if(!modalVentaId||!modalVentaData) return;
+  const nota = document.getElementById('mv-nota').value.trim();
+  const updateVenta = { estado: nuevoEstado };
+  if(nota) updateVenta.nota_admin = nota;
+  const patchRes = await sbPatchSK('ventas', {id:modalVentaId}, updateVenta);
+  if(!patchRes){ alert('Error al guardar el estado de la venta. Revisá la consola.'); return; }
+
+  if(nuevoEstado==='validada'){
+    await aplicarComisionADeuda(modalVentaData.vendedor_id, modalVentaData.comision_base);
+    // Descontar stock del producto
+    const prods = await sbGetAuth('productos',`id=eq.${modalVentaData.producto_id}`);
+    if(prods&&prods.length){
+      const nuevoStock = Math.max(0, (prods[0].stock||0) - 1);
+      await sbPatchSK('productos',{id:modalVentaData.producto_id},{stock:nuevoStock});
+      await cargarProductos(); // actualizar cache en memoria
+    }
+    // Marcar retiro activo del mismo producto como rendido
+    const retiros = await sbGetAuth('retiros',`vendedor_id=eq.${modalVentaData.vendedor_id}&producto_id=eq.${modalVentaData.producto_id}&estado=eq.activo`);
+    if(retiros&&retiros.length) await sbPatchSK('retiros',{id:retiros[0].id},{estado:'rendido'});
+  }
+
+  const prod = getProducto(modalVentaData.producto_id);
+  const profiles = await sbGetAuth('profiles',`id=eq.${modalVentaData.vendedor_id}`);
+  const vend = profiles[0];
+  await logActivity(`${nuevoEstado==='validada'?'✅':'❌'} Venta ${nuevoEstado}: ${prod?prod.nombre:'?'} — ${vend?vend.nombre:'?'}`);
+  closeModal('modal-venta');
+  renderAdminVentas();
+  renderAdminDash();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MODAL: DEUDA (ADMIN)
+// ══════════════════════════════════════════════════════════════
+let modalDeudaVendedorId = null;
+async function abrirModalDeuda(userId){
+  modalDeudaVendedorId = userId;
+  const profiles = await sbGetAuth('profiles',`id=eq.${userId}`);
+  const vend = profiles[0];
+  document.getElementById('md-content').innerHTML = `<p style="font-size:14px;margin-bottom:8px">Vendedor: <strong>${vend?vend.nombre:'?'}</strong></p>`;
+  document.getElementById('md-monto').value='';
+  document.getElementById('md-nota').value='';
+  openModal('modal-deuda');
+}
+
+async function confirmarDeuda(){
+  const monto = parseInt(document.getElementById('md-monto').value)||0;
+  const motivo= document.getElementById('md-motivo').value;
+  const nota  = document.getElementById('md-nota').value.trim();
+  if(monto<=0){ alert('Ingresá un monto válido.'); return; }
+  await sbPostSK('deudas', { id:uid(), vendedor_id:modalDeudaVendedorId, motivo, nota, monto_original:monto, saldo:monto, estado:'activa', fecha:today() });
+  const profiles = await sbGetAuth('profiles',`id=eq.${modalDeudaVendedorId}`);
+  const vend = profiles[0];
+  await logActivity(`⚠️ Deuda registrada: ${gs(monto)} a ${vend?vend.nombre:'?'} — ${motivo}`);
+  closeModal('modal-deuda');
+  renderAdminDeudas();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MODAL: RETIRO (ADMIN)
+// ══════════════════════════════════════════════════════════════
+let modalRetiroVendedorId = null;
+async function abrirModalRetiro(userId){
+  modalRetiroVendedorId = userId || null;
+  const users = await sbGetAuth('profiles','rol=eq.vendedor&order=nombre.asc');
+  const selVend = document.getElementById('mr-vendedor');
+  selVend.innerHTML = users.map(u=>`<option value="${u.id}" ${u.id===userId?'selected':''}>${u.nombre}</option>`).join('');
+  const selProd = document.getElementById('mr-producto');
+  selProd.innerHTML = PRODUCTOS.map(p=>`<option value="${p.id}">${p.nombre} — ${gs(p.costo)}</option>`).join('');
+  document.getElementById('mr-fecha').value = today();
+  document.getElementById('mr-warning').style.display='none';
+  selVend.onchange = checkRetiroLimit;
+  await checkRetiroLimit();
+  openModal('modal-retiro');
+}
+
+async function checkRetiroLimit(){
+  const selVend = document.getElementById('mr-vendedor');
+  const vid = selVend.value;
+  if(!vid) return;
+  const retiros = await sbGetAuth('retiros',`vendedor_id=eq.${vid}&estado=eq.activo`);
+  const activos = retiros.length;
+  const warn = document.getElementById('mr-warning');
+  const warnText = document.getElementById('mr-warning-text');
+  if(activos >= 2){
+    warnText.textContent = `Este vendedor ya tiene ${activos} retiro(s) activo(s). Debe rendir antes de retirar más.`;
+    warn.style.display='flex';
+  } else {
+    warn.style.display='none';
+  }
+}
+
+async function confirmarRetiro(){
+  const vid  = document.getElementById('mr-vendedor').value;
+  const pid  = document.getElementById('mr-producto').value;
+  const fecha= document.getElementById('mr-fecha').value;
+  const retiros = await sbGetAuth('retiros',`vendedor_id=eq.${vid}&estado=eq.activo`);
+  if(retiros.length>=2){ alert('El vendedor ya tiene 2 retiros activos. Debe rendir primero.'); return; }
+  const prod = getProducto(pid);
+  const profiles = await sbGetAuth('profiles',`id=eq.${vid}`);
+  const vend = profiles[0];
+  const retiroRes = await sbPostSK('retiros', { id:uid(), vendedor_id:vid, producto_id:pid, fecha, estado:'activo' });
+  if(!retiroRes){ alert('Error al registrar el retiro. Revisá la consola.'); return; }
+  await logActivity(`📦 Retiro: ${prod?prod.nombre:'?'} por ${vend?vend.nombre:'?'}`);
+  closeModal('modal-retiro');
+  renderAdminRetiros();
+}
+
+async function marcarRetiroRendido(retiroId){
+  await sbPatchSK('retiros',{id:retiroId},{ estado:'rendido' });
+  await logActivity(`✅ Retiro marcado como rendido`);
+  renderAdminRetiros();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  VENDEDOR: RENDERS
+// ══════════════════════════════════════════════════════════════
+async function renderVendDash(){
+  const uid2 = currentUser.id;
+  const nombre = currentUser.nombre.split(' ')[0];
+  document.getElementById('vend-greeting').textContent = `Hola, ${nombre} 👋`;
+
+  const [ventas, retirosList, deudas, bonos] = await Promise.all([
+    sbGetAuth('ventas',`vendedor_id=eq.${uid2}&order=fecha_registro.desc`),
+    sbGetAuth('retiros',`vendedor_id=eq.${uid2}`),
+    sbGetAuth('deudas',`vendedor_id=eq.${uid2}&estado=eq.activa`),
+    sbGetAuth('bonos',`vendedor_id=eq.${uid2}`)
+  ]);
+
+  // Deuda alert
+  const deudaActiva = deudas.reduce((s,d)=>s+d.saldo,0);
+  const deudaEl = document.getElementById('vend-debt-alert');
+  if(deudaActiva>0){
+    deudaEl.innerHTML=`<div class="alert alert-danger"><span class="alert-icon">⚠️</span>
+      <span>Tenés una deuda activa de <strong>${gs(deudaActiva)}</strong>. Tus próximas comisiones se aplicarán automáticamente al saldo hasta cubrir el monto completo.</span>
+    </div>`;
+  } else { deudaEl.innerHTML=''; }
+
+  // Bono alert
+  const count = getConteoVentasConsecutivas(ventas, bonos, uid2);
+  const bonoEl = document.getElementById('vend-bono-alert');
+  if(count>=10){
+    bonoEl.innerHTML=`<div class="alert alert-success"><span class="alert-icon">🎁</span>
+      <span>¡Felicitaciones! ¡Completaste 10 ventas! El admin va a otorgarte tu <strong>producto gratis</strong>.</span>
+    </div>`;
+  } else { bonoEl.innerHTML=''; }
+
+  // Stats
+  const validadas = ventas.filter(v=>v.estado==='validada');
+  const pendientes = ventas.filter(v=>v.estado==='pendiente');
+  const retirosActivos = retirosList.filter(r=>r.estado==='activo').length;
+
+  document.getElementById('vend-stats').innerHTML=`
+    <div class="stat-card green"><div class="stat-label">Ventas Validadas</div><div class="stat-value">${validadas.length}</div></div>
+    <div class="stat-card orange"><div class="stat-label">Pendientes</div><div class="stat-value">${pendientes.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Comisiones Cobradas</div><div class="stat-value" style="font-size:18px">${gs(validadas.reduce((s,v)=>s+v.comision_real,0))}</div></div>
+    <div class="stat-card ${deudaActiva>0?'red':'green'}"><div class="stat-label">Deuda Activa</div><div class="stat-value" style="font-size:18px">${gs(deudaActiva)}</div></div>
+    <div class="stat-card blue"><div class="stat-label">Retiros Activos</div><div class="stat-value">${retirosActivos}<span style="font-size:14px;color:var(--mid)">/2</span></div></div>
+  `;
+
+  // Retiros activos
+  const retirosActivosList = retirosList.filter(r=>r.estado==='activo');
+  document.getElementById('vend-retiros-activos').innerHTML = retirosActivosList.length ?
+    retirosActivosList.map(r=>{
+      const prod=getProducto(r.producto_id);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div><div style="font-weight:600">${prod?prod.nombre:'?'}</div>
+        <div style="font-size:12px;color:var(--mid)">Retiro: ${fmtDate(r.fecha)}</div></div>
+        <span class="badge badge-pending">En poder tuyo</span>
+      </div>`;
+    }).join('') : '<div style="color:var(--mid);font-size:14px;padding:12px 0">Sin retiros activos.</div>';
+
+  // Últimas ventas
+  document.getElementById('vend-last-ventas').innerHTML = ventas.slice(0,5).map(v=>{
+    const prod=getProducto(v.producto_id);
+    const bc=v.estado==='validada'?'badge-ok':v.estado==='rechazada'?'badge-rejected':'badge-pending';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:14px">${prod?prod.nombre:'?'}</span>
+      <span class="badge ${bc}">${v.estado}</span>
+    </div>`;
+  }).join('') || '<div style="color:var(--mid);font-size:14px;padding:12px 0">Sin ventas aún. ¡Registrá tu primera venta!</div>';
+
+  // Progreso bono
+  const pct = Math.min(100,Math.round((count/10)*100));
+  document.getElementById('vend-bono-progress').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:15px;font-weight:600">${count} de 10 ventas validadas</span>
+      <span style="font-size:14px;color:var(--gold);font-weight:600">${pct}%</span>
+    </div>
+    <div class="progress-bar" style="height:14px"><div class="progress-fill ${pct<40?'orange':''}" style="width:${pct}%"></div></div>
+    <div style="font-size:13px;color:var(--mid);margin-top:8px">Al llegar a 10, recibís 1 frasco gratis del producto más vendido. Podés revenderlo y quedarte con el 100% de la ganancia.</div>
+  `;
+}
+
+async function renderVendVentas(){
+  const ventas = await sbGetAuth('ventas',`vendedor_id=eq.${currentUser.id}&order=fecha_registro.desc`);
+  const tbody = document.getElementById('vend-ventas-tbody');
+  if(!ventas.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mid)">Aún no registraste ventas</td></tr>'; return; }
+  tbody.innerHTML = ventas.map(v=>{
+    const prod=getProducto(v.producto_id);
+    const bc=v.estado==='validada'?'badge-ok':v.estado==='rechazada'?'badge-rejected':'badge-pending';
+    return `<tr>
+      <td>${fmtDate(v.fecha)}</td>
+      <td>${prod?prod.nombre:'?'}</td>
+      <td>${gs(prod?prod.precio:0)}</td>
+      <td style="color:var(--gold);font-weight:600">${gs(v.comision_base)}</td>
+      <td style="color:var(--green);font-weight:600">${gs(v.comision_real)}</td>
+      <td><span class="badge ${bc}">${v.estado}</span></td>
+      <td style="font-size:13px;color:var(--mid)">${v.nota_admin||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function renderVendRetiros(){
+  const retiros = await sbGetAuth('retiros',`vendedor_id=eq.${currentUser.id}&order=fecha.desc`);
+  const tbody = document.getElementById('vend-retiros-tbody');
+  if(!retiros.length){ tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--mid)">Sin retiros registrados</td></tr>'; return; }
+  tbody.innerHTML = retiros.map(r=>{
+    const prod=getProducto(r.producto_id);
+    const bc = r.estado==='activo'?'badge-pending':'badge-ok';
+    return `<tr>
+      <td>${fmtDate(r.fecha)}</td>
+      <td>${prod?prod.nombre:'?'}</td>
+      <td>${gs(prod?prod.costo:0)}</td>
+      <td><span class="badge ${bc}">${r.estado==='activo'?'En tu poder':'Rendido'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+async function renderVendComisiones(){
+  const ventas = await sbGetAuth('ventas',`vendedor_id=eq.${currentUser.id}&estado=eq.validada&order=fecha.desc`);
+  const total      = ventas.reduce((s,v)=>s+v.comision_real,0);
+  const totalBase  = ventas.reduce((s,v)=>s+v.comision_base,0);
+  const retenido   = totalBase-total;
+
+  document.getElementById('vend-com-stats').innerHTML=`
+    <div class="stat-card green"><div class="stat-label">Comisiones Cobradas</div><div class="stat-value" style="font-size:18px">${gs(total)}</div></div>
+    <div class="stat-card"><div class="stat-label">Comisión Base Total (20%)</div><div class="stat-value" style="font-size:18px">${gs(totalBase)}</div></div>
+    <div class="stat-card ${retenido>0?'red':'green'}"><div class="stat-label">Retenido por Deuda</div><div class="stat-value" style="font-size:18px">${gs(retenido)}</div></div>
+  `;
+
+  const tbody = document.getElementById('vend-com-tbody');
+  if(!ventas.length){ tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--mid)">Sin comisiones aún</td></tr>'; return; }
+  tbody.innerHTML = ventas.map(v=>{
+    const prod=getProducto(v.producto_id);
+    const esRetenida = v.comision_real<v.comision_base;
+    return `<tr>
+      <td>${fmtDate(v.fecha)}</td>
+      <td>${prod?prod.nombre:'?'}</td>
+      <td style="color:var(--gold);font-weight:600">${gs(v.comision_base)}</td>
+      <td style="color:${esRetenida?'var(--red)':'var(--green)'};font-weight:600">${gs(v.comision_real)}</td>
+      <td style="font-size:13px;color:var(--mid)">${esRetenida?'Aplicado a deuda':'Comisión cobrada'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  VENDEDOR: NUEVA VENTA
+// ══════════════════════════════════════════════════════════════
+function renderVentaProductGrid(){
+  const el = document.getElementById('venta-product-grid');
+  if(!el) return;
+  if(!PRODUCTOS.length){
+    el.innerHTML='<div style="color:var(--mid);font-size:13px;padding:8px 0">El administrador aún no activó ningún producto. Consultale.</div>';
+    return;
+  }
+  el.innerHTML = PRODUCTOS.map(p=>{
+    const sinStock = (p.stock||0) <= 0;
+    const stockColor = sinStock?'var(--red)':p.stock<=3?'var(--orange)':'var(--green)';
+    const stockLabel = sinStock?'Sin stock':`${p.stock} en stock`;
+    return `
+      <div class="product-item ${sinStock?'disabled':''}" id="pi-${p.id}" onclick="${sinStock?'':"selectProducto('" + p.id + "')"  }" style="${sinStock?'opacity:0.5;cursor:not-allowed;':''}">
+        <div class="pname">${p.nombre}</div>
+        <div class="pprice">${gs(p.precio)}</div>
+        <div class="pcomision">Comisión: ${gs(p.comision)}</div>
+        <div style="font-size:12px;font-weight:700;color:${stockColor};margin-top:4px">${stockLabel}</div>
+      </div>
+    `;
+  }).join('');
+  const fd = document.getElementById('venta-fecha');
+  if(fd) fd.value = today();
+}
+
+function selectProducto(pid){
+  document.querySelectorAll('.product-item').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('pi-'+pid).classList.add('selected');
+  document.getElementById('venta-producto-id').value = pid;
+  updateVentaPreview();
+}
+
+async function updateVentaPreview(){
+  const pid = document.getElementById('venta-producto-id').value;
+  const cobrado = parseInt(document.getElementById('venta-precio-cobrado').value)||0;
+  const prev = document.getElementById('venta-preview');
+  const prevText = document.getElementById('venta-preview-text');
+  if(!pid){ prev.style.display='none'; return; }
+  const prod = getProducto(pid);
+  const deudas = await sbGetAuth('deudas',`vendedor_id=eq.${currentUser.id}&estado=eq.activa`);
+  const deuda = deudas.reduce((s,d)=>s+d.saldo,0);
+  const comBase = prod.comision;
+  const extra = cobrado>prod.precio ? cobrado-prod.precio : 0;
+  if(deuda>0){
+    prevText.innerHTML = `La comisión de <strong>${gs(comBase)}</strong> se aplicará al saldo de tu deuda. Precio tienda: ${gs(prod.precio)} · Rendís ${gs(prod.costo)} a la tienda${extra>0?` · Excedente de precio: ${gs(extra)}`:''}`;
+  } else {
+    prevText.innerHTML = `Comisión: <strong>${gs(comBase)}</strong> · Rendís a la tienda: ${gs(prod.costo)}${extra>0?` · Excedente de precio cobrado: <strong>${gs(extra)}</strong>`:''}`;
+  }
+  prev.style.display='flex';
+}
+
+document.addEventListener('input', function(e){
+  if(e.target.id==='venta-precio-cobrado') updateVentaPreview();
+});
+
+async function renderVendRetiroWarning(){
+  const retiros = await sbGetAuth('retiros',`vendedor_id=eq.${currentUser.id}&estado=eq.activo`);
+  const count = retiros.length;
+  const el = document.getElementById('vend-retiro-warning');
+  if(!el) return;
+  if(count===0){
+    el.innerHTML='<div class="alert alert-warn"><span class="alert-icon">📦</span><span>Recordá retirar el producto de la tienda <strong>antes</strong> de comprometerte con el cliente. Consultá el stock primero.</span></div>';
+  } else if(count===1){
+    el.innerHTML='<div class="alert alert-info"><span class="alert-icon">📦</span><span>Tenés <strong>1 retiro activo</strong>. Podés retirar 1 más.</span></div>';
+  } else {
+    el.innerHTML='<div class="alert alert-danger"><span class="alert-icon">⚠️</span><span>Tenés <strong>2 retiros activos</strong>. Debés rendir los productos actuales antes de retirar más.</span></div>';
+  }
+}
+
+async function registrarVenta(){
+  const pid     = document.getElementById('venta-producto-id').value;
+  const cliente = document.getElementById('venta-cliente').value.trim();
+  const cobrado = parseInt(document.getElementById('venta-precio-cobrado').value)||0;
+  const fecha   = document.getElementById('venta-fecha').value;
+  const obs     = document.getElementById('venta-obs').value.trim();
+  const errEl   = document.getElementById('venta-error');
+
+  if(!pid)   { show(errEl,'Seleccioná un producto.'); return; }
+  if(!fecha) { show(errEl,'Ingresá la fecha de entrega.'); return; }
+  if(cobrado<=0){ show(errEl,'Ingresá el precio cobrado al cliente.'); return; }
+
+  const prod   = getProducto(pid);
+  const comBase= prod.comision;
+  const deudas = await sbGetAuth('deudas',`vendedor_id=eq.${currentUser.id}&estado=eq.activa`);
+  const deuda  = deudas.reduce((s,d)=>s+d.saldo,0);
+
+  const venta = {
+    id: uid(),
+    vendedor_id: currentUser.id,
+    producto_id: pid,
+    fecha,
+    cliente,
+    precio_cobrado: cobrado,
+    precio_tienda: prod.precio,
+    comision_base: comBase,
+    comision_real: deuda>0 ? 0 : comBase,
+    obs,
+    estado: 'pendiente',
+    fecha_registro: today(),
+  };
+
+  const res = await sbPostAuth('ventas', venta);
+  if(!res){ show(errEl,'Error al registrar la venta. Intentá de nuevo.'); return; }
+
+  await logActivity(`📝 Venta registrada: ${prod.nombre} por ${currentUser.nombre}`);
+
+  // limpiar
+  document.getElementById('venta-producto-id').value='';
+  document.getElementById('venta-cliente').value='';
+  document.getElementById('venta-precio-cobrado').value='';
+  document.getElementById('venta-obs').value='';
+  document.getElementById('venta-fecha').value=today();
+  document.querySelectorAll('.product-item').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('venta-preview').style.display='none';
+  errEl.style.display='none';
+
+  errEl.style.color='var(--green)';
+  errEl.textContent='✅ Venta registrada correctamente. Quedará pendiente hasta que el admin la valide.';
+  errEl.style.display='block';
+  setTimeout(()=>{ errEl.style.display='none'; errEl.style.color='var(--red)'; },5000);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('open') }
+function closeModal(id){ document.getElementById(id).classList.remove('open') }
+
+// Click outside modal closes it
+document.addEventListener('click', function(e){
+  if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('open');
+});
+
+// Enter key en login
+document.addEventListener('keydown', function(e){
+  if(e.key==='Enter' && document.getElementById('login-screen').style.display!=='none') doLogin();
+});
+
+// ══════════════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════════════
+(async()=>{ await cargarProductos(); if(await tryAutoLogin()) launchApp(); })();
+</script>
+</body>
+</html>
