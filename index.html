@@ -170,6 +170,29 @@ tbody td{padding:12px 16px;color:var(--text);vertical-align:middle}
   .product-grid{grid-template-columns:1fr 1fr}
   .login-card{padding:32px 24px}
 }
+
+/* ── ESTADÍSTICAS ── */
+.est-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.est-bar-label{min-width:130px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.est-bar-track{flex:1;height:18px;background:#e8e3da;border-radius:20px;overflow:hidden}
+.est-bar-fill{height:100%;border-radius:20px;background:var(--forest);transition:width .4s}
+.est-bar-fill.gold{background:var(--gold)}
+.est-bar-fill.green{background:var(--green)}
+.est-bar-meta{min-width:110px;text-align:right;font-size:12px;color:var(--mid);flex-shrink:0}
+.monthly-bars{display:flex;align-items:flex-end;gap:8px;height:150px;padding-bottom:0;overflow-x:auto}
+.monthly-bar-wrap{flex:1;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.monthly-bar{width:100%;background:var(--forest);border-radius:6px 6px 0 0;min-height:8px}
+.monthly-bar-label{font-size:10px;color:var(--mid);text-align:center;white-space:nowrap;margin-top:2px}
+.monthly-bar-count{font-size:11px;font-weight:700;color:var(--forest)}
+
+@media print{
+  #login-screen,#app .topbar,.tabs,#est-export-row,#est-filters{display:none!important}
+  .page{display:none!important}
+  #admin-estadisticas{display:block!important}
+  body{background:white}
+  .card{box-shadow:none!important;border:1px solid #ddd}
+  .progress-bar,.est-bar-fill,.monthly-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -221,6 +244,7 @@ tbody td{padding:12px 16px;color:var(--text);vertical-align:middle}
     <div class="tab" onclick="showTab('admin-deudas')">Deudas</div>
     <div class="tab" onclick="showTab('admin-bonos')">Bonificaciones</div>
     <div class="tab" onclick="showTab('admin-productos')">Productos</div>
+    <div class="tab" onclick="showTab('admin-estadisticas')">Estadísticas</div>
     <div class="tab" onclick="showTab('admin-nuevo-vendedor')">+ Nuevo Vendedor</div>
   </div>
 
@@ -469,6 +493,129 @@ tbody td{padding:12px 16px;color:var(--text);vertical-align:middle}
             <th>Aplicada</th><th>Nota</th>
           </tr></thead>
           <tbody id="vend-com-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ─────────────── ADMIN: ESTADÍSTICAS ─────────────── -->
+    <div class="page" id="admin-estadisticas">
+      <!-- Header + export buttons -->
+      <div id="est-export-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+        <div class="section-title">Estadísticas de Ventas</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="exportarEstadisticasCSV()">⬇ CSV Ventas</button>
+          <button class="btn btn-outline btn-sm" onclick="exportarRankingVendedoresCSV()">⬇ CSV Vendedores</button>
+          <button class="btn btn-outline btn-sm" onclick="exportarResumenProductosCSV()">⬇ CSV Productos</button>
+          <button class="btn btn-outline btn-sm" onclick="imprimirEstadisticas()">🖨 Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="card" id="est-filters" style="margin-bottom:20px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;align-items:end">
+          <div class="form-group" style="margin-bottom:0">
+            <label>Desde</label>
+            <input type="date" id="est-desde">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Hasta</label>
+            <input type="date" id="est-hasta">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Vendedor</label>
+            <select id="est-vendedor"><option value="">Todos</option></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Producto</label>
+            <select id="est-producto"><option value="">Todos</option></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Estado</label>
+            <select id="est-estado">
+              <option value="validada">Solo validadas</option>
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendientes</option>
+              <option value="rechazada">Rechazadas</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="height:43px" onclick="renderAdminEstadisticas()">Aplicar filtros</button>
+        </div>
+      </div>
+
+      <!-- Tarjetas resumen -->
+      <div class="stats-grid" id="est-stats"></div>
+
+      <!-- Gráficos: producto + vendedor -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+        <div class="card">
+          <div class="card-title">Ventas por Producto</div>
+          <div id="est-chart-productos"><div class="empty-state" style="padding:20px 0"><div class="es-icon">📦</div><p>Aplicá los filtros para ver los datos</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Ventas por Vendedor</div>
+          <div id="est-chart-vendedores"><div class="empty-state" style="padding:20px 0"><div class="es-icon">👥</div><p>Aplicá los filtros para ver los datos</p></div></div>
+        </div>
+      </div>
+
+      <!-- Gráfico mensual -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Evolución Mensual</div>
+        <div id="est-chart-meses"><div class="empty-state" style="padding:20px 0"><div class="es-icon">📅</div><p>Aplicá los filtros para ver los datos</p></div></div>
+      </div>
+
+      <!-- Ranking completo vendedores -->
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div class="card-title" style="margin:0">Ranking de Vendedores</div>
+          <button class="btn btn-outline btn-sm" onclick="exportarRankingVendedoresCSV()">⬇ Exportar CSV</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th>#</th><th>Vendedor</th><th>Ventas</th><th>Importe Total</th>
+            <th>Comisiones</th><th>Prom. x Venta</th><th>Producto Principal</th>
+          </tr></thead>
+          <tbody id="est-ranking-tbody">
+            <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mid)">Aplicá los filtros para ver el ranking</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <!-- Resumen por producto -->
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div class="card-title" style="margin:0">Desempeño por Producto</div>
+          <button class="btn btn-outline btn-sm" onclick="exportarResumenProductosCSV()">⬇ Exportar CSV</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th>Producto</th><th>Unidades Vendidas</th><th>Importe Total</th>
+            <th>Comisiones Generadas</th><th>% del Total</th><th>Stock Actual</th>
+          </tr></thead>
+          <tbody id="est-productos-tbody">
+            <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mid)">Aplicá los filtros para ver los datos</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <!-- Análisis por fechas -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">Análisis por Fechas</div>
+        <div id="est-fechas-analysis">
+          <div class="empty-state" style="padding:20px 0"><div class="es-icon">📅</div><p>Aplicá los filtros para ver el análisis</p></div>
+        </div>
+      </div>
+
+      <!-- Tabla detallada -->
+      <div class="card">
+        <div class="card-title">Detalle de Ventas</div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th>Fecha</th><th>Vendedor</th><th>Producto</th>
+            <th>Precio Tienda</th><th>Comisión</th><th>Estado</th>
+          </tr></thead>
+          <tbody id="est-table-tbody">
+            <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mid)">Aplicá los filtros para ver el detalle</td></tr>
+          </tbody>
         </table></div>
       </div>
     </div>
@@ -843,6 +990,7 @@ function showTab(pageId){
   if(pageId==='admin-deudas') renderAdminDeudas();
   if(pageId==='admin-bonos') renderAdminBonos();
   if(pageId==='admin-productos') renderAdminProductos();
+  if(pageId==='admin-estadisticas') renderAdminEstadisticas();
   if(pageId==='vend-dashboard') renderVendDash();
   if(pageId==='vend-mis-ventas') renderVendVentas();
   if(pageId==='vend-retiros') renderVendRetiros();
@@ -1701,6 +1849,317 @@ async function registrarVenta(){
   errEl.textContent='✅ Venta registrada correctamente. Quedará pendiente hasta que el admin la valide.';
   errEl.style.display='block';
   setTimeout(()=>{ errEl.style.display='none'; errEl.style.color='var(--red)'; },5000);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ADMIN: ESTADÍSTICAS
+// ══════════════════════════════════════════════════════════════
+let _estVentas = [], _estProfiles = [];
+let _estInitialized = false;
+
+async function renderAdminEstadisticas(){
+  // Cargar perfiles para los selectores
+  const profiles = await sbGetAuth('profiles','rol=eq.vendedor&order=nombre.asc');
+  _estProfiles = profiles || [];
+
+  const selV = document.getElementById('est-vendedor');
+  const curV = selV.value;
+  selV.innerHTML = '<option value="">Todos los vendedores</option>' +
+    _estProfiles.map(u=>`<option value="${u.id}"${u.id===curV?' selected':''}>${u.nombre}</option>`).join('');
+
+  const selP = document.getElementById('est-producto');
+  const curP = selP.value;
+  selP.innerHTML = '<option value="">Todos los productos</option>' +
+    PRODUCTOS.map(p=>`<option value="${p.id}"${p.id===curP?' selected':''}>${p.nombre}</option>`).join('');
+
+  // Valores por defecto la primera vez: mostrar el mes en curso
+  if(!_estInitialized){
+    _estInitialized = true;
+    const now = new Date();
+    const firstDay = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
+    document.getElementById('est-desde').value = firstDay;
+    document.getElementById('est-hasta').value = today();
+  }
+
+  // Construir query con filtros
+  const desde  = document.getElementById('est-desde').value;
+  const hasta  = document.getElementById('est-hasta').value;
+  const estado = document.getElementById('est-estado').value;
+  const vf     = selV.value;
+  const pf     = selP.value;
+
+  let params = 'order=fecha.desc';
+  if(estado) params += '&estado=eq.'+encodeURIComponent(estado);
+  if(desde)  params += '&fecha=gte.'+encodeURIComponent(desde);
+  if(hasta)  params += '&fecha=lte.'+encodeURIComponent(hasta);
+  if(vf)     params += '&vendedor_id=eq.'+encodeURIComponent(vf);
+  if(pf)     params += '&producto_id=eq.'+encodeURIComponent(pf);
+
+  const ventas = await sbGetAuth('ventas', params);
+  _estVentas = ventas || [];
+
+  // ── STATS RESUMEN ──
+  const totalImporte  = _estVentas.reduce((s,v)=>s+v.precio_tienda,0);
+  const totalComision = _estVentas.reduce((s,v)=>s+v.comision_base,0);
+  const vendActivos   = new Set(_estVentas.map(v=>v.vendedor_id)).size;
+  const promedio      = vendActivos > 0 ? (_estVentas.length / vendActivos).toFixed(1) : 0;
+
+  document.getElementById('est-stats').innerHTML = `
+    <div class="stat-card blue"><div class="stat-label">Ventas en período</div><div class="stat-value">${_estVentas.length}</div></div>
+    <div class="stat-card green"><div class="stat-label">Importe Total</div><div class="stat-value" style="font-size:18px">${gs(totalImporte)}</div></div>
+    <div class="stat-card"><div class="stat-label">Comisiones Generadas</div><div class="stat-value" style="font-size:18px">${gs(totalComision)}</div></div>
+    <div class="stat-card orange"><div class="stat-label">Vendedores activos</div><div class="stat-value">${vendActivos}</div></div>
+    <div class="stat-card"><div class="stat-label">Prom. p/ vendedor</div><div class="stat-value">${promedio}</div><div class="stat-sub">ventas</div></div>
+  `;
+
+  // ── GRÁFICO: POR PRODUCTO ──
+  const byProd = {};
+  _estVentas.forEach(v=>{
+    const p = getProducto(v.producto_id);
+    const name = p ? p.nombre : '(sin nombre)';
+    const pid  = v.producto_id;
+    if(!byProd[name]) byProd[name]={count:0,total:0,comision:0,pid};
+    byProd[name].count++; byProd[name].total += v.precio_tienda; byProd[name].comision += v.comision_base;
+  });
+  const prodSortedAll = Object.entries(byProd).sort((a,b)=>b[1].count-a[1].count);
+  const prodSorted = prodSortedAll.slice(0,8);
+  const maxP = prodSorted.length ? prodSorted[0][1].count : 1;
+  document.getElementById('est-chart-productos').innerHTML = prodSorted.length ?
+    prodSorted.map(([name,d])=>`
+      <div class="est-bar">
+        <div class="est-bar-label" title="${name}">${name}</div>
+        <div class="est-bar-track"><div class="est-bar-fill gold" style="width:${Math.round(d.count/maxP*100)}%"></div></div>
+        <div class="est-bar-meta">${d.count} vta${d.count!==1?'s':''} · ${gs(d.total)}</div>
+      </div>`).join('') :
+    '<div class="empty-state" style="padding:20px 0"><p>Sin datos para el período</p></div>';
+
+  // ── GRÁFICO: POR VENDEDOR ──
+  const byVend = {};
+  _estVentas.forEach(v=>{
+    const u = _estProfiles.find(p=>p.id===v.vendedor_id);
+    const name = u ? u.nombre : '(desconocido)';
+    if(!byVend[name]) byVend[name]={count:0,comision:0,importe:0};
+    byVend[name].count++; byVend[name].comision += v.comision_base; byVend[name].importe += v.precio_tienda;
+  });
+  const vendSorted = Object.entries(byVend).sort((a,b)=>b[1].count-a[1].count);
+  const maxV = vendSorted.length ? vendSorted[0][1].count : 1;
+  document.getElementById('est-chart-vendedores').innerHTML = vendSorted.length ?
+    vendSorted.map(([name,d])=>`
+      <div class="est-bar">
+        <div class="est-bar-label" title="${name}">${name}</div>
+        <div class="est-bar-track"><div class="est-bar-fill green" style="width:${Math.round(d.count/maxV*100)}%"></div></div>
+        <div class="est-bar-meta">${d.count} vta${d.count!==1?'s':''} · ${gs(d.comision)}</div>
+      </div>`).join('') :
+    '<div class="empty-state" style="padding:20px 0"><p>Sin datos para el período</p></div>';
+
+  // ── GRÁFICO: POR MES ──
+  const byMonth = {};
+  _estVentas.forEach(v=>{
+    const mk = (v.fecha||'').slice(0,7) || '?';
+    if(!byMonth[mk]) byMonth[mk]={count:0,total:0};
+    byMonth[mk].count++; byMonth[mk].total += v.precio_tienda;
+  });
+  const monthSorted = Object.entries(byMonth).sort((a,b)=>a[0].localeCompare(b[0]));
+  const maxM = monthSorted.length ? Math.max(...monthSorted.map(([,d])=>d.count)) : 1;
+  const MN = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const MNF= ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+  document.getElementById('est-chart-meses').innerHTML = monthSorted.length ? `
+    <div class="monthly-bars">
+      ${monthSorted.map(([mk,d])=>{
+        const [yr,mn] = mk.split('-');
+        const barH = Math.max(8, Math.round(d.count/maxM*100));
+        return `<div class="monthly-bar-wrap">
+          <div class="monthly-bar-count">${d.count}</div>
+          <div class="monthly-bar" style="height:${barH}px" title="${gs(d.total)}"></div>
+          <div class="monthly-bar-label">${MN[(parseInt(mn)||1)-1]}<br>${(yr||'').slice(2)}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
+      ${monthSorted.map(([mk,d])=>{
+        const [yr,mn]=mk.split('-');
+        return `<span style="font-size:12px;background:var(--cream);padding:4px 12px;border-radius:20px">${MNF[(parseInt(mn)||1)-1]} ${yr}: <strong>${d.count} ventas · ${gs(d.total)}</strong></span>`;
+      }).join('')}
+    </div>` :
+    '<div class="empty-state" style="padding:20px 0"><p>Sin datos para el período</p></div>';
+
+  // ── RANKING VENDEDORES (tabla) ──
+  const rankingRows = vendSorted.map(([name,d],i)=>{
+    const u = _estProfiles.find(p=>p.nombre===name);
+    const vid = u?u.id:null;
+    const ventasDeVend = vid?_estVentas.filter(v=>v.vendedor_id===vid):[];
+    const prodCount_v = {};
+    ventasDeVend.forEach(v=>{ prodCount_v[v.producto_id]=(prodCount_v[v.producto_id]||0)+1; });
+    const topPId = Object.entries(prodCount_v).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    const topPNombre = topPId?(getProducto(topPId)?.nombre||'?'):'—';
+    const prom = d.count>0?Math.round(d.importe/d.count):0;
+    const medals=['🥇','🥈','🥉'];
+    return `<tr>
+      <td>${medals[i]||'#'+(i+1)}</td>
+      <td style="font-weight:600">${name}</td>
+      <td style="text-align:center;font-weight:600">${d.count}</td>
+      <td>${gs(d.importe)}</td>
+      <td style="color:var(--gold);font-weight:600">${gs(d.comision)}</td>
+      <td>${gs(prom)}</td>
+      <td style="font-size:13px">${topPNombre}</td>
+    </tr>`;
+  });
+  document.getElementById('est-ranking-tbody').innerHTML = rankingRows.length ?
+    rankingRows.join('') :
+    '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mid)">Sin datos para el período</td></tr>';
+
+  // ── RESUMEN PRODUCTOS (tabla) ──
+  const totalVentasCount2 = _estVentas.length || 1;
+  const prodRows = prodSortedAll.map(([name,d])=>{
+    const prod = getProducto(d.pid);
+    const stock = prod?(prod.stock||0):0;
+    const pct = Math.round(d.count/totalVentasCount2*100);
+    const stockColor = stock<=0?'var(--red)':stock<=3?'var(--orange)':'var(--green)';
+    return `<tr>
+      <td style="font-weight:600">${name}</td>
+      <td style="text-align:center;font-weight:600">${d.count}</td>
+      <td>${gs(d.total)}</td>
+      <td style="color:var(--gold);font-weight:600">${gs(d.comision)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="progress-bar" style="flex:1;height:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <span style="font-size:12px;min-width:32px">${pct}%</span>
+      </div></td>
+      <td style="font-weight:700;color:${stockColor}">${stock} u.</td>
+    </tr>`;
+  });
+  document.getElementById('est-productos-tbody').innerHTML = prodRows.length ?
+    prodRows.join('') :
+    '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mid)">Sin datos para el período</td></tr>';
+
+  // ── ANÁLISIS POR FECHAS ──
+  const byDay = {};
+  const byDow = [0,0,0,0,0,0,0];
+  const DOW_LABEL = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  _estVentas.forEach(v=>{
+    if(!v.fecha) return;
+    byDay[v.fecha]=(byDay[v.fecha]||0)+1;
+    const dow=new Date(v.fecha+'T12:00:00').getDay();
+    byDow[dow]++;
+  });
+  const topDays=Object.entries(byDay).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxDow=Math.max(...byDow,1);
+  const fechasEl=document.getElementById('est-fechas-analysis');
+  if(!topDays.length){
+    fechasEl.innerHTML='<div class="empty-state" style="padding:20px 0"><div class="es-icon">📅</div><p>Sin datos para el período</p></div>';
+  } else {
+    fechasEl.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:12px;color:var(--forest)">Días con más ventas</div>
+        ${topDays.map(([date,cnt],i)=>`
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span style="min-width:28px;font-size:18px">${['🥇','🥈','🥉','4️⃣','5️⃣'][i]||''}</span>
+            <span style="flex:1;font-size:14px">${fmtDate(date)}</span>
+            <strong style="color:var(--forest)">${cnt} venta${cnt!==1?'s':''}</strong>
+          </div>`).join('')}
+      </div>
+      <div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:12px;color:var(--forest)">Ventas por día de semana</div>
+        ${byDow.map((cnt,dow)=>`
+          <div class="est-bar" style="margin-bottom:8px">
+            <div class="est-bar-label" style="min-width:44px;font-size:13px">${DOW_LABEL[dow]}</div>
+            <div class="est-bar-track"><div class="est-bar-fill" style="width:${Math.round(cnt/maxDow*100)}%"></div></div>
+            <div class="est-bar-meta" style="min-width:70px">${cnt} venta${cnt!==1?'s':''}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  // ── TABLA DETALLADA ──
+  const tbody = document.getElementById('est-table-tbody');
+  if(!_estVentas.length){
+    tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--mid)">Sin resultados para los filtros seleccionados</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _estVentas.map(v=>{
+    const vend = _estProfiles.find(u=>u.id===v.vendedor_id);
+    const prod = getProducto(v.producto_id);
+    const bc = v.estado==='validada'?'badge-ok':v.estado==='rechazada'?'badge-rejected':'badge-pending';
+    return `<tr>
+      <td>${fmtDate(v.fecha)}</td>
+      <td>${vend?vend.nombre:'?'}</td>
+      <td>${prod?prod.nombre:'?'}</td>
+      <td>${gs(v.precio_tienda)}</td>
+      <td style="color:var(--gold);font-weight:600">${gs(v.comision_base)}</td>
+      <td><span class="badge ${bc}">${v.estado}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function exportarEstadisticasCSV(){
+  if(!_estVentas.length){ alert('No hay datos para exportar. Aplicá los filtros primero.'); return; }
+  const headers = ['Fecha','Vendedor','Producto','Precio Tienda (Gs.)','Comisión Base (Gs.)','Estado','Cliente','Observaciones'];
+  const rows = _estVentas.map(v=>{
+    const vend = _estProfiles.find(u=>u.id===v.vendedor_id);
+    const prod = getProducto(v.producto_id);
+    return [
+      v.fecha||'',
+      vend?vend.nombre:'',
+      prod?prod.nombre:'',
+      v.precio_tienda||0,
+      v.comision_base||0,
+      v.estado||'',
+      v.cliente||'',
+      v.obs||''
+    ];
+  });
+  const csv = [headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`estadisticas-naturavital-${today()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function imprimirEstadisticas(){ window.print(); }
+
+function exportarRankingVendedoresCSV(){
+  if(!_estVentas.length){ alert('No hay datos. Aplicá los filtros primero.'); return; }
+  const byV={};
+  _estVentas.forEach(v=>{
+    const u=_estProfiles.find(p=>p.id===v.vendedor_id);
+    const name=u?u.nombre:'(desconocido)';
+    if(!byV[name]) byV[name]={count:0,comision:0,importe:0};
+    byV[name].count++; byV[name].comision+=v.comision_base; byV[name].importe+=v.precio_tienda;
+  });
+  const sorted=Object.entries(byV).sort((a,b)=>b[1].count-a[1].count);
+  const headers=['#','Vendedor','Ventas','Importe Total (Gs.)','Comisiones (Gs.)','Promedio x Venta (Gs.)'];
+  const rows=sorted.map(([name,d],i)=>[i+1,name,d.count,d.importe,d.comision,d.count>0?Math.round(d.importe/d.count):0]);
+  const csv=[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`ranking-vendedores-${today()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportarResumenProductosCSV(){
+  if(!_estVentas.length){ alert('No hay datos. Aplicá los filtros primero.'); return; }
+  const byP={};
+  _estVentas.forEach(v=>{
+    const p=getProducto(v.producto_id);
+    const name=p?p.nombre:'(sin nombre)';
+    const pid=v.producto_id;
+    if(!byP[name]) byP[name]={count:0,total:0,comision:0,pid};
+    byP[name].count++; byP[name].total+=v.precio_tienda; byP[name].comision+=v.comision_base;
+  });
+  const sorted=Object.entries(byP).sort((a,b)=>b[1].count-a[1].count);
+  const headers=['Producto','Unidades Vendidas','Importe Total (Gs.)','Comisiones Generadas (Gs.)','Stock Actual'];
+  const rows=sorted.map(([name,d])=>{
+    const prod=getProducto(d.pid);
+    return [name,d.count,d.total,d.comision,prod?(prod.stock||0):0];
+  });
+  const csv=[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`resumen-productos-${today()}.csv`; a.click();
+  URL.revokeObjectURL(url);
 }
 
 // ══════════════════════════════════════════════════════════════
